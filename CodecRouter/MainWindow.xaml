@@ -65,10 +65,10 @@
                                    FontSize="12.5" HorizontalAlignment="Center" Margin="0,6,0,0"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
                             <Border Background="{StaticResource Bg1Brush}" CornerRadius="5" Padding="9,4" Margin="3,0">
-                                <TextBlock Text="HEVC → 自定义播放器" Foreground="{StaticResource FgDimBrush}" FontSize="11"/>
+                                <TextBlock Text="H.264 / WMV → 电影和电视" Foreground="{StaticResource FgDimBrush}" FontSize="11"/>
                             </Border>
                             <Border Background="{StaticResource Bg1Brush}" CornerRadius="5" Padding="9,4" Margin="3,0">
-                                <TextBlock Text="常规 → 电影和电视" Foreground="{StaticResource FgDimBrush}" FontSize="11"/>
+                                <TextBlock Text="其他编码 → 你的播放器" Foreground="{StaticResource FgDimBrush}" FontSize="11"/>
                             </Border>
                         </StackPanel>
                     </StackPanel>
@@ -118,6 +118,53 @@
                             <Button Content="识别详情" Style="{StaticResource FlatButton}" Margin="10,0,0,0" Click="Detail_Click"/>
                         </StackPanel>
                     </StackPanel>
+
+                    <!-- 未配置：选择播放器 -->
+                    <Grid x:Name="PickerState" Visibility="Collapsed" Margin="30,22">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" x:Name="PickerTitle" Foreground="{StaticResource FgBrush}"
+                                   FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Grid.Row="1" x:Name="PickerHint" Foreground="{StaticResource FgDimBrush}"
+                                   FontSize="12" Margin="0,6,0,12" TextWrapping="Wrap"/>
+                        <ListBox Grid.Row="2" x:Name="PickerList" Background="Transparent" BorderThickness="0"
+                                 ItemContainerStyle="{StaticResource ListItem}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 MouseDoubleClick="Picker_DoubleClick">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Path Data="M 0 0 L 6 4 L 0 8 Z" Fill="{StaticResource AccentBrush}"
+                                              Width="7" Height="9" Stretch="Uniform" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                            <TextBlock Text="{Binding Name}" FontSize="13"
+                                                       Foreground="{StaticResource FgBrush}"/>
+                                            <TextBlock Text="{Binding ExePath}" FontSize="10.5"
+                                                       Foreground="{StaticResource FgDimBrush}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,0">
+                            <Button x:Name="PickerPlayBtn" Content="▶ 用选中播放器打开" Style="{StaticResource AccentButton}"
+                                    Click="PickerPlay_Click" IsEnabled="False"/>
+                            <Button Content="浏览其他播放器…" Style="{StaticResource FlatButton}" Margin="10,0,0,0"
+                                    Click="PickerBrowse_Click"/>
+                            <CheckBox x:Name="PickerRemember" Content="记住此选择（该编码以后都用它）"
+                                      Foreground="{StaticResource FgDimBrush}" FontSize="12"
+                                      VerticalAlignment="Center" Margin="14,0,0,0" IsChecked="True"/>
+                        </StackPanel>
+                    </Grid>
                 </Grid>
             </Border>
 

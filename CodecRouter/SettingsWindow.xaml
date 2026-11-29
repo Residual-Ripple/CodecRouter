@@ -63,7 +63,7 @@
                         </Border>
                         <TextBlock Foreground="{StaticResource FgDimBrush}" FontSize="11"
                                    Margin="2,12,0,0" TextWrapping="Wrap"
-                                   Text="自定义播放器参数中的 {file} 会被替换为视频完整路径。「已装播放器」下拉可快速选择扫描到的播放器。默认：HEVC → 自定义，其余 → 电影和电视。"/>
+                                   Text="「电影和电视」仅能可靠播放 H.264 与 WMV；HEVC/AV1/MPEG-2 需商店扩展，其余编码不支持，故默认「未配置」（打开时在主页面选择播放器）。为任一编码选定自定义播放器并保存后，所有未配置编码会自动跟随该播放器。{file} 参数会替换为视频完整路径。"/>
                     </StackPanel>
 
                     <!-- 页 2：已装播放器 -->

@@ -100,17 +100,19 @@ public partial class MainWindow : Window
         _currentProbe = probe;
         ShowResult(path, probe, rule);
 
-        // HEVC 且未配置播放器时提示
-        if (rule.Target == PlayerTarget.Custom && string.IsNullOrWhiteSpace(rule.ExePath))
+        // 未配置（或自定义路径为空）→ 主页面列出播放器让用户选择
+        if (rule.Target == PlayerTarget.Unconfigured ||
+            (rule.Target == PlayerTarget.Custom && string.IsNullOrWhiteSpace(rule.ExePath)))
         {
-            StatusText.Text = "该编码需要自定义播放器，尚未设置";
-            var r = MessageBox.Show(this,
-                $"检测到 {probe.CodecDisplay}，按规则应使用自定义播放器，但还没有设置播放器路径。\n\n现在去设置吗？",
-                "需要设置播放器", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            if (r == MessageBoxResult.Yes) OpenSettings();
+            ShowPicker(probe);
             return;
         }
 
+        await LaunchAndClose(path, probe, rule);
+    }
+
+    private async Task LaunchAndClose(string path, ProbeResult probe, CodecRule rule)
+    {
         string targetName = rule.Target switch
         {
             PlayerTarget.MoviesAndTv => "电影和电视",
@@ -124,7 +126,6 @@ public partial class MainWindow : Window
         {
             AddRecent(path);
             StatusText.Text = $"已打开 {targetName}，本窗口即将关闭";
-            // 短暂停留让用户看到结果，然后关闭主页面
             await Task.Delay(1200);
             Close();
         }
@@ -134,9 +135,77 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---- 未配置编码：主页面播放器选择 ----
+    private void ShowPicker(ProbeResult probe)
+    {
+        ResultState.Visibility = Visibility.Collapsed;
+        PickerState.Visibility = Visibility.Visible;
+        PickerTitle.Text = $"{probe.CodecDisplay} 尚未配置播放器";
+        PickerHint.Text = "「电影和电视」无法播放该编码。请选择一个播放器打开本次文件：";
+
+        var players = PlayerScanner.Scan();
+        foreach (var c in _settings.CustomPlayers)
+            if (File.Exists(c.ExePath) &&
+                !players.Any(p => string.Equals(p.ExePath, c.ExePath, StringComparison.OrdinalIgnoreCase)))
+                players.Add(new InstalledPlayer(c.Name, c.ExePath, IsCustom: true));
+        // 用户配置过的播放器排前面
+        var used = _settings.Rules.Values
+            .Where(r => r.Target == PlayerTarget.Custom && r.ExePath.Length > 0)
+            .Select(r => r.ExePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        players = players.OrderByDescending(p => used.Contains(p.ExePath))
+                         .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+        PickerList.ItemsSource = players;
+        PickerList.SelectedIndex = players.Count > 0 ? 0 : -1;
+        PickerPlayBtn.IsEnabled = players.Count > 0;
+        StatusText.Text = players.Count > 0
+            ? "请选择播放器（双击列表项直接打开）"
+            : "未扫描到播放器，请点「浏览其他播放器…」手动指定";
+    }
+
+    private async void PickerPlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (PickerList.SelectedItem is not InstalledPlayer p || _currentFile == null || _currentProbe == null) return;
+        await PlayWithChosen(p);
+    }
+
+    private async void Picker_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (PickerList.SelectedItem is not InstalledPlayer p || _currentFile == null || _currentProbe == null) return;
+        await PlayWithChosen(p);
+    }
+
+    private async Task PlayWithChosen(InstalledPlayer p)
+    {
+        var rule = new CodecRule { Target = PlayerTarget.Custom, ExePath = p.ExePath };
+        if (PickerRemember.IsChecked == true && _currentProbe != null)
+        {
+            _settings.Rules[_currentProbe.Codec] = rule;
+            _settings.Save();
+        }
+        PickerState.Visibility = Visibility.Collapsed;
+        ResultState.Visibility = Visibility.Visible;
+        if (_currentFile != null && _currentProbe != null)
+            ShowResult(_currentFile, _currentProbe, rule);
+        await LaunchAndClose(_currentFile!, _currentProbe!, rule);
+    }
+
+    private async void PickerBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "选择播放器程序",
+            Filter = "程序 (*.exe)|*.exe|所有文件|*.*"
+        };
+        if (dlg.ShowDialog(this) != true || _currentFile == null || _currentProbe == null) return;
+        var name = Path.GetFileNameWithoutExtension(dlg.FileName);
+        await PlayWithChosen(new InstalledPlayer(name, dlg.FileName));
+    }
+
     private void ShowResult(string path, ProbeResult probe, CodecRule rule)
     {
         EmptyState.Visibility = Visibility.Collapsed;
+        PickerState.Visibility = Visibility.Collapsed;
         ResultState.Visibility = Visibility.Visible;
         FileNameText.Text = Path.GetFileName(path);
         FilePathText.Text = path;
@@ -148,6 +217,7 @@ public partial class MainWindow : Window
             PlayerTarget.Custom => string.IsNullOrWhiteSpace(rule.ExePath)
                 ? "自定义（未设置）"
                 : Path.GetFileNameWithoutExtension(rule.ExePath),
+            PlayerTarget.Unconfigured => "未配置",
             _ => "系统默认"
         };
         DetailText.Text = probe.Detail;

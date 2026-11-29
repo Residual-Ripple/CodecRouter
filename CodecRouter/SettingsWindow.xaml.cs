@@ -194,7 +194,7 @@ public partial class SettingsWindow : Window
 
             var combo = new ComboBox
             {
-                ItemsSource = new[] { "电影和电视", "自定义播放器", "系统默认" },
+                ItemsSource = new[] { "电影和电视", "自定义播放器", "系统默认", "未配置" },
                 SelectedIndex = (int)rule.Target,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(8, 0, 8, 0)
@@ -333,6 +333,25 @@ public partial class SettingsWindow : Window
                 Arguments = string.IsNullOrWhiteSpace(row.Args.Text) ? "\"{file}\"" : row.Args.Text
             };
         }
+
+        // 自动填充：用户配置了自定义播放器时，所有「未配置」的编码自动跟随该播放器
+        var donor = _settings.Rules.Values.FirstOrDefault(r =>
+            r.Target == PlayerTarget.Custom && !string.IsNullOrWhiteSpace(r.ExePath) && File.Exists(r.ExePath));
+        if (donor != null)
+        {
+            int filled = 0;
+            foreach (var r in _settings.Rules.Values)
+                if (r.Target == PlayerTarget.Unconfigured)
+                {
+                    r.Target = PlayerTarget.Custom;
+                    r.ExePath = donor.ExePath;
+                    r.Arguments = donor.Arguments;
+                    filled++;
+                }
+            if (filled > 0)
+                ScanStatusText.Text = $"已自动将 {filled} 个未配置编码设为 {Path.GetFileNameWithoutExtension(donor.ExePath)}";
+        }
+
         _settings.Save();
         DialogResult = true;
         Close();
@@ -340,7 +359,8 @@ public partial class SettingsWindow : Window
 
     private void Reset_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show(this, "确定将所有规则恢复为默认（HEVC → 自定义，其余 → 电影和电视）？",
+        if (MessageBox.Show(this,
+                "确定恢复默认？\n\nH.264 / WMV → 电影和电视；其余编码（电影和电视无法播放）→ 未配置，打开时再选择播放器。",
                 "恢复默认", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
         _settings.Rules.Clear();

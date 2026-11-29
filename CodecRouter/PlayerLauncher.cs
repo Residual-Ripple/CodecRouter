@@ -36,6 +36,10 @@ public static class PlayerLauncher
                         if (alt != null) return new LaunchOutcome(true, custom.Message + "；" + alt.Value.Message);
                     }
                     return custom;
+                case PlayerTarget.Unconfigured:
+                    var pick = TryUserConfigured(filePath, settings, null);
+                    if (pick != null) return new(true, pick.Value.Message);
+                    return new(false, "该编码尚未配置播放器");
                 default:
                     // 系统默认可能就是本程序（已设为默认播放器），直接 shell 打开会无限拉起自身
                     if (IsSelfDefault(filePath))

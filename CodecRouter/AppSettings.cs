@@ -8,7 +8,8 @@ public enum PlayerTarget
 {
     MoviesAndTv,   // Win10 自带「电影和电视」
     Custom,        // 用户指定的播放器
-    SystemDefault  // 系统默认关联
+    SystemDefault, // 系统默认关联
+    Unconfigured   // 未配置：打开时在主页面让用户选择播放器
 }
 
 public class CodecRule
@@ -29,6 +30,14 @@ public class AppSettings
     public Dictionary<string, CodecRule> Rules { get; set; } = new();
     public List<string> RecentFiles { get; set; } = new();
     public List<CustomPlayer> CustomPlayers { get; set; } = new();
+    public int Version { get; set; } = 2;
+
+    /// <summary>
+    /// 「电影和电视」无需额外扩展即可可靠播放的编码。
+    /// HEVC/AV1/MPEG-2/VP9 依赖商店扩展（未必已装），其余编码完全不支持，
+    /// 因此默认一律「未配置」，由用户指定播放器。
+    /// </summary>
+    public static readonly HashSet<string> MoviesTvSupported = new() { "H264", "WMV" };
 
     public static readonly string[] KnownCodecs =
         { "HEVC", "H264", "AV1", "VP9", "VP8", "MPEG4", "MPEG2", "MPEG1", "WMV",
@@ -64,7 +73,7 @@ public class AppSettings
             if (File.Exists(SettingsPath))
             {
                 var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsPath));
-                if (s != null) { s.EnsureDefaults(); return s; }
+                if (s != null) { s.Migrate(); s.EnsureDefaults(); return s; }
             }
         }
         catch { /* 损坏则重建 */ }
@@ -73,15 +82,30 @@ public class AppSettings
         return fresh;
     }
 
+    /// <summary>v1 → v2：电影和电视播不了的编码从默认 MoviesAndTv 改为未配置。</summary>
+    private void Migrate()
+    {
+        if (Version >= 2) return;
+        foreach (var (codec, rule) in Rules)
+        {
+            if (!MoviesTvSupported.Contains(codec) && rule.Target == PlayerTarget.MoviesAndTv)
+                rule.Target = PlayerTarget.Unconfigured;
+            if (rule.Target == PlayerTarget.Custom && string.IsNullOrWhiteSpace(rule.ExePath))
+                rule.Target = PlayerTarget.Unconfigured;
+        }
+        Version = 2;
+        Save();
+    }
+
     public void EnsureDefaults()
     {
         foreach (var c in KnownCodecs)
         {
             if (!Rules.ContainsKey(c))
             {
-                Rules[c] = c == "HEVC"
-                    ? new CodecRule { Target = PlayerTarget.Custom }
-                    : new CodecRule { Target = PlayerTarget.MoviesAndTv };
+                Rules[c] = MoviesTvSupported.Contains(c)
+                    ? new CodecRule { Target = PlayerTarget.MoviesAndTv }
+                    : new CodecRule { Target = PlayerTarget.Unconfigured };
             }
         }
     }
