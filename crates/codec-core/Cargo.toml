@@ -1,0 +1,20 @@
+[package]
+name = "codec-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CodecRouter 核心库：容器/编码探测、设置、播放器扫描、启动路由、系统集成"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+indexmap = { workspace = true }
+winreg = { workspace = true }
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_Registry",
+    "Win32_System_DataExchange",
+] }

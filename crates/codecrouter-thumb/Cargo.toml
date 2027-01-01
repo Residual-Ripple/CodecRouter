@@ -1,0 +1,32 @@
+[package]
+name = "codecrouter-thumb"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CodecRouter 资源管理器视频封面缩略图扩展（COM DLL）"
+
+[lib]
+name = "CodecRouterThumb"
+crate-type = ["cdylib"]
+
+[dependencies]
+codec-core = { workspace = true }
+windows-core = { workspace = true }
+windows = { workspace = true, features = [
+    "implement",
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Imaging",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_System_LibraryLoader",
+    "Win32_Media_MediaFoundation",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_DirectWrite",
+    "Foundation_Numerics",
+    "Win32_System_Variant",
+] }
+winreg = { workspace = true }

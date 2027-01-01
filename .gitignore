@@ -1,0 +1,8 @@
+# 构建产物与本地工具链（体积大，不入库）
+/target/
+/.tools/
+/.workbuddy/
+/samples/
+
+# 发布目录（由 build 脚本生成）
+# /release/

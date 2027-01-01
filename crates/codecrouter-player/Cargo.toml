@@ -1,0 +1,30 @@
+[package]
+name = "codecrouter-player"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CodecRouter 图形界面（Win32 原生自绘，常驻后台 + 托盘 + 右下角 Toast）"
+
+[[bin]]
+name = "CodecRouterPlayer"
+path = "src/main.rs"
+
+[dependencies]
+codec-core = { workspace = true }
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Dwm",
+    "Foundation_Numerics",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+] }

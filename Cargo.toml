@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/codec-core",
+    "crates/codecrouter",
+    "crates/codecrouter-player",
+    "crates/codecrouter-thumb",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+windows = { version = "=0.58.0" }
+windows-core = "=0.58.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+indexmap = { version = "2", features = ["serde"] }
+winreg = "0.52"
+codec-core = { path = "crates/codec-core" }
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

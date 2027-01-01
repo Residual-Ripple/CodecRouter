@@ -1,0 +1,3 @@
+[build]
+# 工具链由 rust-toolchain.toml 固定为 stable-x86_64-pc-windows-gnu（宿主与目标一致，无需交叉配置）。
+# 链接器 x86_64-w64-mingw32-gcc.exe 由 build.sh / build.ps1 加入 PATH 后自动解析。
