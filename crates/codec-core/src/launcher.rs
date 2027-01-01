@@ -4,7 +4,7 @@
 //! - 系统默认走 shell 关联，并做「默认即本程序」的自循环防护；
 //! - 当前播放器失效时，依次回退到用户在设置中选过的其他自定义播放器。
 
-use crate::codec::{PROG_ID, MOVIES_TV_AUMID};
+use crate::codec::{MOVIES_TV_AUMID, PROG_ID};
 use crate::settings::{AppSettings, CodecRule, PlayerTarget};
 use std::collections::HashSet;
 use std::os::windows::process::CommandExt;
@@ -12,8 +12,8 @@ use std::path::Path;
 use std::process::Command;
 use windows::core::PCWSTR;
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
-    CLSCTX_LOCAL_SERVER,
+    CoCreateInstance, CoInitializeEx, CLSCTX_LOCAL_SERVER, COINIT_APARTMENTTHREADED,
+    COINIT_DISABLE_OLE1DDE,
 };
 use windows::Win32::UI::Shell::{
     ApplicationActivationManager, IApplicationActivationManager, IShellItem, IShellItemArray,
@@ -75,7 +75,8 @@ pub fn launch(file_path: &str, rule: &CodecRule, settings: Option<&AppSettings>)
             if !custom.success {
                 if let Some(s) = settings {
                     // 当前规则播放器失效 → 尝试用户在设置里选过的其他播放器
-                    if let Some(alt) = try_user_configured(file_path, Some(s), Some(&rule.exe_path)) {
+                    if let Some(alt) = try_user_configured(file_path, Some(s), Some(&rule.exe_path))
+                    {
                         return LaunchOutcome::ok(format!("{}；{}", custom.message, alt));
                     }
                 }
@@ -169,10 +170,7 @@ fn launch_custom(file_path: &str, rule: &CodecRule) -> LaunchOutcome {
         cmd.current_dir(dir);
     }
     match cmd.spawn() {
-        Ok(_) => LaunchOutcome::ok(format!(
-            "已用自定义播放器打开: {}",
-            stem(&rule.exe_path)
-        )),
+        Ok(_) => LaunchOutcome::ok(format!("已用自定义播放器打开: {}", stem(&rule.exe_path))),
         Err(e) => LaunchOutcome::fail(e.to_string()),
     }
 }
@@ -183,18 +181,16 @@ fn launch_movies_and_tv(
     allow_fallback: bool,
 ) -> LaunchOutcome {
     ensure_com();
-    let result: windows::core::Result<()> = (|| {
-        unsafe {
-            let mgr: IApplicationActivationManager =
-                CoCreateInstance(&ApplicationActivationManager, None, CLSCTX_LOCAL_SERVER)?;
-            let wfile = wide(file_path);
-            let item: IShellItem = SHCreateItemFromParsingName(PCWSTR(wfile.as_ptr()), None)?;
-            let array: IShellItemArray = SHCreateShellItemArrayFromShellItem(&item)?;
-            let aumid = wide(MOVIES_TV_AUMID);
-            let verb = wide("play");
-            mgr.ActivateForFile(PCWSTR(aumid.as_ptr()), &array, PCWSTR(verb.as_ptr()))?;
-            Ok(())
-        }
+    let result: windows::core::Result<()> = (|| unsafe {
+        let mgr: IApplicationActivationManager =
+            CoCreateInstance(&ApplicationActivationManager, None, CLSCTX_LOCAL_SERVER)?;
+        let wfile = wide(file_path);
+        let item: IShellItem = SHCreateItemFromParsingName(PCWSTR(wfile.as_ptr()), None)?;
+        let array: IShellItemArray = SHCreateShellItemArrayFromShellItem(&item)?;
+        let aumid = wide(MOVIES_TV_AUMID);
+        let verb = wide("play");
+        mgr.ActivateForFile(PCWSTR(aumid.as_ptr()), &array, PCWSTR(verb.as_ptr()))?;
+        Ok(())
     })();
     match result {
         Ok(()) => LaunchOutcome::ok("已用「电影和电视」打开"),
@@ -245,8 +241,8 @@ pub fn is_self_default(file_path: &str) -> bool {
     if prog_id == PROG_ID {
         return true;
     }
-    let Ok(cmd) = RegKey::predef(HKEY_CLASSES_ROOT)
-        .open_subkey(format!(r"{}\shell\open\command", prog_id))
+    let Ok(cmd) =
+        RegKey::predef(HKEY_CLASSES_ROOT).open_subkey(format!(r"{}\shell\open\command", prog_id))
     else {
         return false;
     };
@@ -261,11 +257,7 @@ pub fn is_self_default(file_path: &str) -> bool {
     !exe.is_empty() && command.contains(&exe)
 }
 
-fn fallback_shell(
-    file_path: &str,
-    reason: &str,
-    settings: Option<&AppSettings>,
-) -> LaunchOutcome {
+fn fallback_shell(file_path: &str, reason: &str, settings: Option<&AppSettings>) -> LaunchOutcome {
     // 优先尝试用户在设置中已选择的播放器
     if let Some(alt) = try_user_configured(file_path, settings, None) {
         return LaunchOutcome::ok(format!("{}；{}", reason, alt));

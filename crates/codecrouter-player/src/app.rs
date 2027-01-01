@@ -16,13 +16,13 @@ use std::rc::Rc;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::UI::Shell::{
-    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE,
-    NOTIFYICONDATAW, NOTIFY_ICON_DATA_FLAGS,
+    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW,
+    NOTIFY_ICON_DATA_FLAGS,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, HICON, PostMessageW,
-    SetForegroundWindow, TrackPopupMenuEx, MENU_ITEM_FLAGS, MF_CHECKED, MF_SEPARATOR, MF_STRING,
-    TPM_BOTTOMALIGN, TPM_RIGHTBUTTON, WM_COMMAND, WM_DESTROY, WM_NULL,
+    AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, PostMessageW, SetForegroundWindow,
+    TrackPopupMenuEx, HICON, MENU_ITEM_FLAGS, MF_CHECKED, MF_SEPARATOR, MF_STRING, TPM_BOTTOMALIGN,
+    TPM_RIGHTBUTTON, WM_COMMAND, WM_DESTROY, WM_NULL,
 };
 
 pub const TRAY_CALLBACK_MSG: u32 = WM_APP + 100;
@@ -67,7 +67,8 @@ impl AppShared {
         if f.is_none() {
             *f = Factories::new();
         }
-        f.clone().unwrap_or_else(|| Factories::new().expect("Direct2D/DirectWrite 不可用"))
+        f.clone()
+            .unwrap_or_else(|| Factories::new().expect("Direct2D/DirectWrite 不可用"))
     }
 
     pub fn controller(&self) -> HWND {
@@ -96,7 +97,11 @@ pub fn picker_players(shared: &Shared) -> Vec<InstalledPlayer> {
                 .iter()
                 .any(|p| p.exe_path.eq_ignore_ascii_case(&c.exe_path))
         {
-            players.push(InstalledPlayer::new(c.name.clone(), c.exe_path.clone(), true));
+            players.push(InstalledPlayer::new(
+                c.name.clone(),
+                c.exe_path.clone(),
+                true,
+            ));
         }
     }
     let used: Vec<String> = settings
@@ -170,7 +175,10 @@ pub fn launch_and_toast(
     if from_main {
         crate::main_window::set_status(
             shared,
-            &format!("识别编码完成（{}），正在打开 {}…", probe.codec_display, target),
+            &format!(
+                "识别编码完成（{}），正在打开 {}…",
+                probe.codec_display, target
+            ),
             false,
         );
     }
@@ -213,7 +221,13 @@ pub fn launch_and_toast(
 }
 
 /// 用户在未配置选择器里选定播放器（或浏览指定）后调用。
-pub fn play_with_chosen(shared: &Shared, file: &str, probe: &ProbeResult, exe_path: &str, remember: bool) {
+pub fn play_with_chosen(
+    shared: &Shared,
+    file: &str,
+    probe: &ProbeResult,
+    exe_path: &str,
+    remember: bool,
+) {
     let rule = CodecRule::new(PlayerTarget::Custom, exe_path);
     if remember {
         let mut s = shared.settings.borrow_mut();
@@ -439,7 +453,11 @@ impl WindowHandler for Controller {
                 }
                 LRESULT(0)
             }
-            _ => unsafe { windows::Win32::UI::WindowsAndMessaging::DefWindowProcW(self.hwnd, msg, wparam, lparam) },
+            _ => unsafe {
+                windows::Win32::UI::WindowsAndMessaging::DefWindowProcW(
+                    self.hwnd, msg, wparam, lparam,
+                )
+            },
         }
     }
 }

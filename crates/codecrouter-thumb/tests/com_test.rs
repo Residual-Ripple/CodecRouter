@@ -3,7 +3,8 @@
 
 use std::ffi::c_void;
 use std::path::PathBuf;
-use windows::core::{GUID, Interface, PCSTR, PCWSTR};
+use windows::core::{Interface, GUID, PCSTR, PCWSTR};
+use windows::Win32::Foundation::HMODULE;
 use windows::Win32::Graphics::Gdi::{DeleteObject, GetObjectW, BITMAP, HBITMAP, HGDIOBJ};
 use windows::Win32::System::Com::{
     CoInitializeEx, IClassFactory, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
@@ -13,7 +14,6 @@ use windows::Win32::UI::Shell::PropertiesSystem::{IInitializeWithFile, IInitiali
 use windows::Win32::UI::Shell::{
     IThumbnailProvider, SHCreateStreamOnFileEx, WTSAT_ARGB, WTS_ALPHATYPE,
 };
-use windows::Win32::Foundation::HMODULE;
 
 const THUMB_CLSID: GUID = GUID::from_u128(0xd3a5c9e1_4b7f_4e2a_9c6d_1f8b3a5e7c90);
 
@@ -82,7 +82,10 @@ fn mp4_with_cover(img: &[u8]) -> Vec<u8> {
 fn com_thumbnail_provider_end_to_end() {
     unsafe {
         let hr = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-        assert!(hr.is_ok() || hr.0 == 0x80010106u32 as i32, "CoInitializeEx 失败");
+        assert!(
+            hr.is_ok() || hr.0 == 0x80010106u32 as i32,
+            "CoInitializeEx 失败"
+        );
 
         let (_hmod, get_class_object, can_unload) = load_dll();
 
@@ -90,7 +93,10 @@ fn com_thumbnail_provider_end_to_end() {
         let bad = GUID::from_u128(0x11111111_2222_3333_4444_555555555555);
         let mut ppv: *mut c_void = std::ptr::null_mut();
         let hr = get_class_object(&bad, &IClassFactory::IID, &mut ppv);
-        assert_eq!(hr.0, 0x80040111u32 as i32, "错误 CLSID 应返回 CLASS_E_CLASSNOTAVAILABLE");
+        assert_eq!(
+            hr.0, 0x80040111u32 as i32,
+            "错误 CLSID 应返回 CLASS_E_CLASSNOTAVAILABLE"
+        );
         assert!(ppv.is_null());
 
         // 正确 CLSID → IClassFactory
@@ -107,7 +113,11 @@ fn com_thumbnail_provider_end_to_end() {
         };
 
         // 对象存活期间不能卸载
-        assert_eq!(can_unload().0, 1, "有存活对象时 DllCanUnloadNow 应返回 S_FALSE");
+        assert_eq!(
+            can_unload().0,
+            1,
+            "有存活对象时 DllCanUnloadNow 应返回 S_FALSE"
+        );
 
         // 准备带封面的 MP4
         let dir = std::env::temp_dir().join(format!("cr-thumb-test-{}", std::process::id()));
@@ -132,7 +142,11 @@ fn com_thumbnail_provider_end_to_end() {
 
         // 校验位图尺寸：16x16 封面、cx=64 → 不放大，保持 16x16
         let mut bmp: BITMAP = std::mem::zeroed();
-        let got = GetObjectW(HGDIOBJ(hbmp.0), std::mem::size_of::<BITMAP>() as i32, Some(&mut bmp as *mut _ as *mut c_void));
+        let got = GetObjectW(
+            HGDIOBJ(hbmp.0),
+            std::mem::size_of::<BITMAP>() as i32,
+            Some(&mut bmp as *mut _ as *mut c_void),
+        );
         assert_eq!(got, std::mem::size_of::<BITMAP>() as i32);
         assert_eq!(bmp.bmWidth, 16, "封面不应被放大");
         assert_eq!(bmp.bmHeight, 16);
@@ -140,7 +154,8 @@ fn com_thumbnail_provider_end_to_end() {
 
         // IInitializeWithStream 路径（资源管理器常用）：同样能从流里取出封面
         {
-            let provider2: IThumbnailProvider = factory.CreateInstance(None).expect("CreateInstance 失败");
+            let provider2: IThumbnailProvider =
+                factory.CreateInstance(None).expect("CreateInstance 失败");
             let init_stream: IInitializeWithStream =
                 provider2.cast().expect("QI IInitializeWithStream 失败");
             let fs = SHCreateStreamOnFileEx(
@@ -160,7 +175,11 @@ fn com_thumbnail_provider_end_to_end() {
             assert!(r3.is_ok(), "流初始化路径 GetThumbnail 失败: {:?}", r3.err());
             assert!(!hbmp3.0.is_null(), "流初始化路径应返回有效 HBITMAP");
             let mut bmp3: BITMAP = std::mem::zeroed();
-            GetObjectW(HGDIOBJ(hbmp3.0), std::mem::size_of::<BITMAP>() as i32, Some(&mut bmp3 as *mut _ as *mut c_void));
+            GetObjectW(
+                HGDIOBJ(hbmp3.0),
+                std::mem::size_of::<BITMAP>() as i32,
+                Some(&mut bmp3 as *mut _ as *mut c_void),
+            );
             assert_eq!(bmp3.bmWidth, 16, "流初始化路径应解码出 16px 封面");
             let _ = DeleteObject(HGDIOBJ(hbmp3.0));
         }
@@ -178,7 +197,11 @@ fn com_thumbnail_provider_end_to_end() {
         assert!(r2.is_ok(), "无封面时应返回占位缩略图: {:?}", r2.err());
         assert!(!hbmp2.0.is_null(), "占位缩略图应返回有效 HBITMAP");
         let mut bmp2: BITMAP = std::mem::zeroed();
-        let got2 = GetObjectW(HGDIOBJ(hbmp2.0), std::mem::size_of::<BITMAP>() as i32, Some(&mut bmp2 as *mut _ as *mut c_void));
+        let got2 = GetObjectW(
+            HGDIOBJ(hbmp2.0),
+            std::mem::size_of::<BITMAP>() as i32,
+            Some(&mut bmp2 as *mut _ as *mut c_void),
+        );
         assert_eq!(got2, std::mem::size_of::<BITMAP>() as i32);
         assert_eq!(bmp2.bmWidth, 64, "占位缩略图应为 cx×cx");
         assert_eq!(bmp2.bmHeight, 64);
@@ -188,7 +211,11 @@ fn com_thumbnail_provider_end_to_end() {
         drop(init_file);
         drop(provider);
         drop(factory);
-        assert_eq!(can_unload().0, 0, "对象全部释放后 DllCanUnloadNow 应返回 S_OK");
+        assert_eq!(
+            can_unload().0,
+            0,
+            "对象全部释放后 DllCanUnloadNow 应返回 S_OK"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

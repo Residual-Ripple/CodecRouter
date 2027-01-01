@@ -71,9 +71,7 @@ pub fn register_default() -> Result<(), String> {
         .map_err(|e| e.to_string())?
         .0;
     // ProgId
-    let (prog, _) = classes
-        .create_subkey(PROG_ID)
-        .map_err(|e| e.to_string())?;
+    let (prog, _) = classes.create_subkey(PROG_ID).map_err(|e| e.to_string())?;
     prog.set_value("", &"视频文件 (编码路由播放器)")
         .map_err(|e| e.to_string())?;
     let (icon, _) = prog
@@ -101,9 +99,7 @@ pub fn register_default() -> Result<(), String> {
         )
         .map_err(|e| e.to_string())?;
         // Win11 按 ProgId 解析缩略图/属性：声明感知类型为 video
-        let (ext_key, _) = classes
-            .create_subkey(ext)
-            .map_err(|e| e.to_string())?;
+        let (ext_key, _) = classes.create_subkey(ext).map_err(|e| e.to_string())?;
         ext_key
             .set_value("PerceivedType", &"video")
             .map_err(|e| e.to_string())?;
@@ -147,10 +143,9 @@ pub fn unregister_default() -> Result<(), String> {
     if let Ok(classes) = hkcu().open_subkey_with_flags(r"Software\Classes", KEY_READ | KEY_WRITE) {
         let _ = classes.delete_subkey_all(PROG_ID);
         for ext in VIDEO_EXTS {
-            if let Ok(ow) = classes.open_subkey_with_flags(
-                format!(r"{}\OpenWithProgids", ext),
-                KEY_READ | KEY_WRITE,
-            ) {
+            if let Ok(ow) = classes
+                .open_subkey_with_flags(format!(r"{}\OpenWithProgids", ext), KEY_READ | KEY_WRITE)
+            {
                 let _ = ow.delete_value(PROG_ID);
             }
             if let Ok(ext_key) = classes.open_subkey_with_flags(ext, KEY_READ | KEY_WRITE) {
@@ -324,8 +319,10 @@ fn find_thumb_handler(ext: &str, skip_ours: bool) -> Option<String> {
             return Some(direct);
         }
     }
-    if let Some(sys) = read_default(format!(r"SystemFileAssociations\{}\{}", ext, THUMB_HANDLER_KEY))
-    {
+    if let Some(sys) = read_default(format!(
+        r"SystemFileAssociations\{}\{}",
+        ext, THUMB_HANDLER_KEY
+    )) {
         if accept(&sys) {
             return Some(sys);
         }
@@ -339,8 +336,10 @@ fn find_thumb_handler(ext: &str, skip_ours: bool) -> Option<String> {
             }
         }
     }
-    if let Some(video) = read_default(format!(r"SystemFileAssociations\video\{}", THUMB_HANDLER_KEY))
-    {
+    if let Some(video) = read_default(format!(
+        r"SystemFileAssociations\video\{}",
+        THUMB_HANDLER_KEY
+    )) {
         if accept(&video) {
             return Some(video);
         }
@@ -423,7 +422,10 @@ mod tests {
     #[test]
     fn thumb_paths() {
         let dll = thumb_dll();
-        assert!(dll.to_string_lossy().to_ascii_lowercase().ends_with("thumb\\codecrouterthumb.dll"));
+        assert!(dll
+            .to_string_lossy()
+            .to_ascii_lowercase()
+            .ends_with("thumb\\codecrouterthumb.dll"));
         assert_eq!(thumb_dir().file_name().unwrap(), "Thumb");
     }
 
@@ -460,7 +462,10 @@ pub fn dump_thumb_keys(ext: &str) {
                     println!("      value {:?} = {:?}", v.0, v.1.bytes);
                 }
                 for sub in k.enum_keys().flatten() {
-                    let val = root.open_subkey(format!(r"{}\{}", p, sub)).ok().and_then(|sk| sk.get_value::<String, _>("").ok());
+                    let val = root
+                        .open_subkey(format!(r"{}\{}", p, sub))
+                        .ok()
+                        .and_then(|sk| sk.get_value::<String, _>("").ok());
                     println!("      sub {} = {:?}", sub, val);
                 }
             }

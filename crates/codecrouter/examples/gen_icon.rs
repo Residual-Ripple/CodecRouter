@@ -6,5 +6,10 @@ fn main() {
     let out = std::path::Path::new("assets").join("app.ico");
     std::fs::create_dir_all("assets").ok();
     std::fs::write(&out, &ico).expect("写入 assets/app.ico 失败");
-    println!("已生成 {}（{} 字节，{} 个尺寸）", out.display(), ico.len(), sizes.len());
+    println!(
+        "已生成 {}（{} 字节，{} 个尺寸）",
+        out.display(),
+        ico.len(),
+        sizes.len()
+    );
 }

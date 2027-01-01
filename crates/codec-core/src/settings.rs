@@ -121,7 +121,11 @@ pub struct CodecRule {
     pub target: PlayerTarget,
     #[serde(rename = "ExePath", default, deserialize_with = "de_string_null")]
     pub exe_path: String,
-    #[serde(rename = "Arguments", default = "default_arguments", deserialize_with = "de_string_null")]
+    #[serde(
+        rename = "Arguments",
+        default = "default_arguments",
+        deserialize_with = "de_string_null"
+    )]
     pub arguments: String,
 }
 
@@ -273,7 +277,8 @@ impl AppSettings {
                 } else {
                     PlayerTarget::Unconfigured
                 };
-                self.rules.insert(codec.to_string(), CodecRule::new(target, ""));
+                self.rules
+                    .insert(codec.to_string(), CodecRule::new(target, ""));
             }
         }
     }
@@ -396,9 +401,15 @@ pub fn parse_iso_to_unix(s: &str) -> Option<i64> {
             let rest = s.get(idx + 1..)?;
             let rb = rest.as_bytes();
             let (oh, om) = if rb.len() >= 5 && rb[2] == b':' {
-                (rest[0..2].parse::<i64>().ok()?, rest[3..5].parse::<i64>().ok()?)
+                (
+                    rest[0..2].parse::<i64>().ok()?,
+                    rest[3..5].parse::<i64>().ok()?,
+                )
             } else if rb.len() >= 4 {
-                (rest[0..2].parse::<i64>().ok()?, rest[2..4].parse::<i64>().ok()?)
+                (
+                    rest[0..2].parse::<i64>().ok()?,
+                    rest[2..4].parse::<i64>().ok()?,
+                )
             } else {
                 return None;
             };
@@ -435,7 +446,10 @@ mod tests {
             parse_iso_to_unix("2027-01-01T02:20:00+08:00"),
             Some(days_from_civil(2027, 1, 1) * 86400 + 2 * 3600 + 20 * 60 - 8 * 3600)
         );
-        assert_eq!(parse_iso_to_unix("0001-01-01T00:00:00"), Some(-62_135_596_800));
+        assert_eq!(
+            parse_iso_to_unix("0001-01-01T00:00:00"),
+            Some(-62_135_596_800)
+        );
         assert_eq!(parse_iso_to_unix("garbage"), None);
     }
 
@@ -450,7 +464,10 @@ mod tests {
         assert_eq!(s.rule_for("HEVC").arguments, "\"{file}\"");
         // 未知编码回退到 UNKNOWN 规则
         s.rules.get_mut("UNKNOWN").unwrap().target = PlayerTarget::SystemDefault;
-        assert_eq!(s.rule_for("NOT_A_CODEC").target, PlayerTarget::SystemDefault);
+        assert_eq!(
+            s.rule_for("NOT_A_CODEC").target,
+            PlayerTarget::SystemDefault
+        );
     }
 
     #[test]
@@ -495,13 +512,18 @@ mod tests {
 }"#;
         let s: AppSettings = serde_json::from_str(json).unwrap();
         assert_eq!(s.rules["HEVC"].target, PlayerTarget::Custom);
-        assert_eq!(s.rules["HEVC"].exe_path, r"C:\Apps\PotPlayer\PotPlayerMini64.exe");
+        assert_eq!(
+            s.rules["HEVC"].exe_path,
+            r"C:\Apps\PotPlayer\PotPlayerMini64.exe"
+        );
         assert_eq!(s.rules["H264"].target, PlayerTarget::MoviesAndTv);
         assert_eq!(s.rules["UNKNOWN"].exe_path, "");
         assert_eq!(s.rules["UNKNOWN"].arguments, "");
         assert_eq!(s.recent_files, vec![r"D:\video\a.mkv"]);
         assert_eq!(s.custom_players[0].name, "绿色版播放器");
-        assert!(s.player_cache.as_ref().unwrap()[0].exe_path.ends_with("vlc.exe"));
+        assert!(s.player_cache.as_ref().unwrap()[0]
+            .exe_path
+            .ends_with("vlc.exe"));
         assert!(s.cache_is_fresh());
 
         // 重新序列化：枚举必须是数字、字段名保持 PascalCase

@@ -1,34 +1,42 @@
-//! 全新视觉语言「Prism」：深石墨底 + 靛蓝→青色渐变主色 + 琥珀辅助色。
-//! 与参考项目的深蓝 + 薄荷绿配色明显区分。
-
+//! CodecRouter Light Editorial Theme
+//! 暖白底色 + 森林绿强调色 + 克制的技术工具视觉。
 #![allow(dead_code)]
 
-/// 颜色以 0xAARRGGBB 表示。
-pub const BG: u32 = 0xFF0B0D13;
-pub const BG_RAIL: u32 = 0xFF0A0C11;
-pub const SURFACE: u32 = 0xFF131826;
-pub const SURFACE2: u32 = 0xFF1A2133;
-pub const SURFACE3: u32 = 0xFF242E45;
-pub const INPUT_BG: u32 = 0xFF0E1220;
-pub const STROKE: u32 = 0xFF212A3E;
-pub const STROKE2: u32 = 0xFF32405B;
-/// 窗口外沿发丝线（比卡片描边略亮，形成干净的轮廓）
-pub const WINDOW_BORDER: u32 = 0xFF2B3549;
-pub const TEXT: u32 = 0xFFEEF1F8;
-pub const DIM: u32 = 0xFF8B95AC;
-pub const FAINT: u32 = 0xFF5D6880;
+/// 所有颜色均为 0xAARRGGBB。
+/// ---------- 基础表面 ----------
+pub const BG: u32 = 0xFFF6F6F1;
+pub const BG_RAIL: u32 = 0xFFEDEFE8;
 
-pub const INDIGO: u32 = 0xFF6C8CFF;
-pub const AQUA: u32 = 0xFF3FD6C0;
-pub const ACCENT: u32 = 0xFF7C9BFF;
-pub const ACCENT_HOVER: u32 = 0xFF98B0FF;
-pub const ACCENT_PRESS: u32 = 0xFF6685F2;
-pub const AMBER: u32 = 0xFFFFB454;
-pub const DANGER: u32 = 0xFFFF6B6B;
-pub const OK: u32 = 0xFF3FD6C0;
-/// 主按钮上的深色文字
-pub const ON_ACCENT: u32 = 0xFF0A0C12;
-pub const CLOSE_HOVER: u32 = 0xFFE5484D;
+pub const SURFACE: u32 = 0xFFFFFFFF;
+pub const SURFACE2: u32 = 0xFFEAF1E5;
+pub const SURFACE3: u32 = 0xFFDDE7D6;
+pub const INPUT_BG: u32 = 0xFFF9FAF6;
+
+/// ---------- 描边 ----------
+pub const STROKE: u32 = 0xFFE2E4DC;
+pub const STROKE2: u32 = 0xFFCBD4C4;
+pub const WINDOW_BORDER: u32 = 0xFFD6D9D0;
+
+/// ---------- 文字 ----------
+pub const TEXT: u32 = 0xFF252921;
+pub const DIM: u32 = 0xFF687064;
+pub const FAINT: u32 = 0xFF92998D;
+
+/// ---------- 品牌强调色：森林绿 ----------
+pub const INDIGO: u32 = 0xFF527A43;
+pub const AQUA: u32 = 0xFF6F965C;
+pub const ACCENT: u32 = 0xFF527A43;
+pub const ACCENT_HOVER: u32 = 0xFF426936;
+pub const ACCENT_PRESS: u32 = 0xFF36582D;
+
+/// ---------- 状态色 ----------
+pub const AMBER: u32 = 0xFFB77928;
+pub const DANGER: u32 = 0xFFB94A45;
+pub const OK: u32 = 0xFF527A43;
+
+/// 主按钮上的文字颜色
+pub const ON_ACCENT: u32 = 0xFFFFFFFF;
+pub const CLOSE_HOVER: u32 = 0xFFFCE9E7;
 
 /// 合成带透明度的颜色：alpha 0..=255。
 pub const fn argb(a: u8, rgb: u32) -> u32 {
@@ -37,9 +45,9 @@ pub const fn argb(a: u8, rgb: u32) -> u32 {
 
 // ---------- 尺寸 ----------
 pub const TITLEBAR_H: f32 = 44.0;
-pub const RADIUS_CARD: f32 = 16.0;
-pub const RADIUS_CTRL: f32 = 8.0;
-pub const RADIUS_BTN: f32 = 10.0;
+pub const RADIUS_CARD: f32 = 10.0;
+pub const RADIUS_CTRL: f32 = 6.0;
+pub const RADIUS_BTN: f32 = 6.0;
 
 pub const FONT_FAMILY: &str = "Microsoft YaHei UI";
 
@@ -60,24 +68,36 @@ impl Rect {
     pub const fn new(x: f32, y: f32, w: f32, h: f32) -> Self {
         Self { x, y, w, h }
     }
+
     pub fn right(&self) -> f32 {
         self.x + self.w
     }
+
     pub fn bottom(&self) -> f32 {
         self.y + self.h
     }
+
     pub fn cx(&self) -> f32 {
         self.x + self.w / 2.0
     }
+
     pub fn cy(&self) -> f32 {
         self.y + self.h / 2.0
     }
+
     pub fn contains(&self, px: f32, py: f32) -> bool {
         px >= self.x && px < self.x + self.w && py >= self.y && py < self.y + self.h
     }
+
     pub fn inset(&self, d: f32) -> Rect {
-        Rect::new(self.x + d, self.y + d, (self.w - 2.0 * d).max(0.0), (self.h - 2.0 * d).max(0.0))
+        Rect::new(
+            self.x + d,
+            self.y + d,
+            (self.w - 2.0 * d).max(0.0),
+            (self.h - 2.0 * d).max(0.0),
+        )
     }
+
     pub fn offset(&self, dx: f32, dy: f32) -> Rect {
         Rect::new(self.x + dx, self.y + dy, self.w, self.h)
     }
@@ -107,6 +127,7 @@ pub fn codec_badge(codec: &str) -> &'static str {
 /// 目标显示名（用于结果徽章 / Toast / 规则摘要）。
 pub fn target_display(target: codec_core::settings::PlayerTarget, exe_path: &str) -> String {
     use codec_core::settings::PlayerTarget;
+
     match target {
         PlayerTarget::MoviesAndTv => "电影和电视".to_string(),
         PlayerTarget::Custom => {
@@ -114,6 +135,7 @@ pub fn target_display(target: codec_core::settings::PlayerTarget, exe_path: &str
                 .file_stem()
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_default();
+
             if stem.is_empty() {
                 "自定义（未设置）".to_string()
             } else {

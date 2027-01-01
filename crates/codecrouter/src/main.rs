@@ -69,7 +69,9 @@ fn main() -> ExitCode {
 }
 
 fn cmd_probe(args: &[&str], json_out: bool) -> Result<bool, String> {
-    let file = args.first().ok_or("用法: codecrouter probe <视频文件> [--json]")?;
+    let file = args
+        .first()
+        .ok_or("用法: codecrouter probe <视频文件> [--json]")?;
     if !Path::new(file).exists() {
         return Err(format!("文件不存在: {}", file));
     }
@@ -94,7 +96,9 @@ fn cmd_probe(args: &[&str], json_out: bool) -> Result<bool, String> {
 }
 
 fn cmd_route(args: &[&str], dry_run: bool, json_out: bool) -> Result<bool, String> {
-    let file = args.first().ok_or("用法: codecrouter route <视频文件> [--dry-run] [--json]")?;
+    let file = args
+        .first()
+        .ok_or("用法: codecrouter route <视频文件> [--dry-run] [--json]")?;
     if !Path::new(file).exists() {
         return Err(format!("文件不存在: {}", file));
     }
@@ -196,7 +200,13 @@ fn cmd_rules(json_out: bool) -> Result<bool, String> {
             } else {
                 String::new()
             };
-            println!("{:<8} {:<30} {}{}", c, codec_display_name(c), r.target.label(), extra);
+            println!(
+                "{:<8} {:<30} {}{}",
+                c,
+                codec_display_name(c),
+                r.target.label(),
+                extra
+            );
         }
     }
     Ok(true)
@@ -208,7 +218,11 @@ fn cmd_rule(args: &[&str]) -> Result<bool, String> {
     }
     let codec = args.get(1).ok_or("缺少编码")?.to_uppercase();
     if !KNOWN_CODECS.contains(&codec.as_str()) {
-        return Err(format!("未知编码: {}（可用: {}）", codec, KNOWN_CODECS.join(", ")));
+        return Err(format!(
+            "未知编码: {}（可用: {}）",
+            codec,
+            KNOWN_CODECS.join(", ")
+        ));
     }
     let target_str = args.get(2).ok_or("缺少目标")?.to_lowercase();
     let target = match target_str.as_str() {
@@ -243,9 +257,17 @@ fn cmd_rule(args: &[&str]) -> Result<bool, String> {
     let mut settings = AppSettings::load();
     let mut rule = settings.rule_for(&codec);
     rule.target = target;
-    rule.exe_path = if target == PlayerTarget::Custom { exe } else { rule.exe_path };
+    rule.exe_path = if target == PlayerTarget::Custom {
+        exe
+    } else {
+        rule.exe_path
+    };
     if let Some(a) = args_tpl {
-        rule.arguments = if a.trim().is_empty() { "\"{file}\"".into() } else { a };
+        rule.arguments = if a.trim().is_empty() {
+            "\"{file}\"".into()
+        } else {
+            a
+        };
     }
     settings.rules.insert(codec.clone(), rule.clone());
     settings.save();
@@ -253,7 +275,11 @@ fn cmd_rule(args: &[&str]) -> Result<bool, String> {
         "已保存: {} → {} {}",
         codec,
         rule.target.label(),
-        if rule.target == PlayerTarget::Custom { format!("({} {})", rule.exe_path, rule.arguments) } else { String::new() }
+        if rule.target == PlayerTarget::Custom {
+            format!("({} {})", rule.exe_path, rule.arguments)
+        } else {
+            String::new()
+        }
     );
     Ok(true)
 }
@@ -307,14 +333,24 @@ fn cmd_status(json_out: bool) -> Result<bool, String> {
     } else {
         println!("设置文件:       {}", settings_path().to_string_lossy());
         println!("当前程序:       {}", shell::exe_path().to_string_lossy());
-        println!("常驻进程:       {}", if resident { "运行中" } else { "未运行" });
+        println!(
+            "常驻进程:       {}",
+            if resident { "运行中" } else { "未运行" }
+        );
         println!("默认打开方式:   {}", if reg { "已注册" } else { "未注册" });
         println!(
             "缩略图扩展:     {}{}",
             if thumb { "已安装" } else { "未安装" },
-            if thumb_present { "" } else { "（未找到 Thumb 组件）" }
+            if thumb_present {
+                ""
+            } else {
+                "（未找到 Thumb 组件）"
+            }
         );
-        println!("开机自启动:     {}", if autostart { "已开启" } else { "未开启" });
+        println!(
+            "开机自启动:     {}",
+            if autostart { "已开启" } else { "未开启" }
+        );
         println!("自定义规则数:   {}", custom_count);
         println!("最近打开记录:   {}", settings.recent_files.len());
     }
@@ -382,7 +418,14 @@ fn cmd_autostart(args: &[&str]) -> Result<bool, String> {
             true
         }),
         Some("status") | None => {
-            println!("{}", if shell::autostart_enabled() { "已开启" } else { "未开启" });
+            println!(
+                "{}",
+                if shell::autostart_enabled() {
+                    "已开启"
+                } else {
+                    "未开启"
+                }
+            );
             Ok(true)
         }
         _ => Err("用法: codecrouter autostart on | off | status".into()),
@@ -393,7 +436,14 @@ fn cmd_ipc(args: &[&str]) -> Result<bool, String> {
     match args.first().copied() {
         Some("ping") => {
             let running = ipc::resident_running();
-            println!("{}", if running { "常驻进程运行中" } else { "常驻进程未运行" });
+            println!(
+                "{}",
+                if running {
+                    "常驻进程运行中"
+                } else {
+                    "常驻进程未运行"
+                }
+            );
             Ok(running)
         }
         Some("open") => {

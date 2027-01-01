@@ -44,8 +44,18 @@ pub const KNOWN_EXES: [(&str, &str); 29] = [
 ];
 
 const UNINSTALL_KEYWORDS: [&str; 12] = [
-    "player", "播放器", "影音", "media player", "video", "vlc", "potplayer", "mpc", "kmplayer",
-    "mpv", "解码", "codec",
+    "player",
+    "播放器",
+    "影音",
+    "media player",
+    "video",
+    "vlc",
+    "potplayer",
+    "mpc",
+    "kmplayer",
+    "mpv",
+    "解码",
+    "codec",
 ];
 
 /// 常见相对安装路径（相对 Program Files / Program Files(x86) / LocalAppData\Programs）。
@@ -57,7 +67,10 @@ pub const COMMON_PATHS: [(&str, &str); 20] = [
     (r"PotPlayer64\PotPlayerMini64.exe", "PotPlayer 64"),
     (r"MPC-HC\mpc-hc64.exe", "MPC-HC 64"),
     (r"MPC-BE\mpc-be64.exe", "MPC-BE 64"),
-    (r"K-Lite Codec Pack\MPC-HC64\mpc-hc64.exe", "MPC-HC 64 (K-Lite)"),
+    (
+        r"K-Lite Codec Pack\MPC-HC64\mpc-hc64.exe",
+        "MPC-HC 64 (K-Lite)",
+    ),
     (r"KMPlayer\KMPlayer.exe", "KMPlayer"),
     (r"KMPlayer 64X\KMPlayer64.exe", "KMPlayer 64"),
     (r"Tencent\QQPlayer\QQPlayer.exe", "QQ影音"),
@@ -74,7 +87,10 @@ pub const COMMON_PATHS: [(&str, &str); 20] = [
 
 fn known_exe_name(file_name: &str) -> Option<&'static str> {
     let lower = file_name.to_ascii_lowercase();
-    KNOWN_EXES.iter().find(|(k, _)| *k == lower).map(|(_, v)| *v)
+    KNOWN_EXES
+        .iter()
+        .find(|(k, _)| *k == lower)
+        .map(|(_, v)| *v)
 }
 
 /// 解析 DisplayIcon 之类的路径：去空白/引号，去掉 `,0` 图标索引后缀。
@@ -220,7 +236,11 @@ pub fn scan() -> Vec<InstalledPlayer> {
             format!(r"{}\Programs", lad)
         }
     };
-    let bases = [env_dir("ProgramFiles"), env_dir("ProgramFiles(x86)"), local_programs];
+    let bases = [
+        env_dir("ProgramFiles"),
+        env_dir("ProgramFiles(x86)"),
+        local_programs,
+    ];
     for b in bases {
         if b.is_empty() {
             continue;
@@ -265,9 +285,15 @@ mod tests {
     fn clean_icon_paths() {
         assert_eq!(clean_exe_path(r#""C:\Apps\vlc.exe",0"#), r"C:\Apps\vlc.exe");
         assert_eq!(clean_exe_path(r"C:\Apps\vlc.exe"), r"C:\Apps\vlc.exe");
-        assert_eq!(clean_exe_path("  C:\\Apps\\vlc.exe,123  "), r"C:\Apps\vlc.exe");
+        assert_eq!(
+            clean_exe_path("  C:\\Apps\\vlc.exe,123  "),
+            r"C:\Apps\vlc.exe"
+        );
         assert_eq!(clean_exe_path(r#""C:\a,b\vlc.exe""#), r"C:\a,b\vlc.exe");
-        assert_eq!(clean_exe_path(r"C:\Apps\vlc.exe,abc"), r"C:\Apps\vlc.exe,abc");
+        assert_eq!(
+            clean_exe_path(r"C:\Apps\vlc.exe,abc"),
+            r"C:\Apps\vlc.exe,abc"
+        );
     }
 
     #[test]
@@ -285,11 +311,23 @@ mod tests {
         std::fs::write(&exe, b"MZ").unwrap();
         let mut found = IndexMap::new();
         add(&mut found, "Fake", &exe.to_string_lossy());
-        add(&mut found, "Fake again", &exe.to_string_lossy().to_uppercase());
+        add(
+            &mut found,
+            "Fake again",
+            &exe.to_string_lossy().to_uppercase(),
+        );
         assert_eq!(found.len(), 1);
-        add(&mut found, "NotExe", &dir.join("readme.txt").to_string_lossy());
+        add(
+            &mut found,
+            "NotExe",
+            &dir.join("readme.txt").to_string_lossy(),
+        );
         assert_eq!(found.len(), 1);
-        add(&mut found, "Missing", &dir.join("missing.exe").to_string_lossy());
+        add(
+            &mut found,
+            "Missing",
+            &dir.join("missing.exe").to_string_lossy(),
+        );
         assert_eq!(found.len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }

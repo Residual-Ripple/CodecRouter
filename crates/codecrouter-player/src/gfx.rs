@@ -12,11 +12,11 @@ use windows::Win32::Graphics::Direct2D::Common::{
 };
 use windows::Win32::Graphics::Direct2D::{
     D2D1CreateFactory, ID2D1Factory, ID2D1GradientStopCollection, ID2D1HwndRenderTarget,
-    ID2D1SolidColorBrush, D2D1_EXTEND_MODE_CLAMP, D2D1_FACTORY_TYPE_SINGLE_THREADED,
-    D2D1_FEATURE_LEVEL_DEFAULT, D2D1_GAMMA_2_2, D2D1_HWND_RENDER_TARGET_PROPERTIES,
-    D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_PRESENT_OPTIONS_NONE, D2D1_RENDER_TARGET_PROPERTIES,
-    D2D1_RENDER_TARGET_TYPE_SOFTWARE, D2D1_RENDER_TARGET_USAGE_NONE, D2D1_ROUNDED_RECT,
-    D2D1_DRAW_TEXT_OPTIONS_CLIP, D2D1_ELLIPSE, D2D1_ANTIALIAS_MODE_ALIASED,
+    ID2D1SolidColorBrush, D2D1_ANTIALIAS_MODE_ALIASED, D2D1_DRAW_TEXT_OPTIONS_CLIP, D2D1_ELLIPSE,
+    D2D1_EXTEND_MODE_CLAMP, D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1_FEATURE_LEVEL_DEFAULT,
+    D2D1_GAMMA_2_2, D2D1_HWND_RENDER_TARGET_PROPERTIES, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES,
+    D2D1_PRESENT_OPTIONS_NONE, D2D1_RENDER_TARGET_PROPERTIES, D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+    D2D1_RENDER_TARGET_USAGE_NONE, D2D1_ROUNDED_RECT,
 };
 use windows::Win32::Graphics::DirectWrite::{
     DWriteCreateFactory, IDWriteFactory, IDWriteInlineObject, IDWriteTextFormat, IDWriteTextLayout,
@@ -389,7 +389,10 @@ impl Renderer {
         let (p0, p1) = if horizontal {
             (
                 D2D_POINT_2F { x, y: y + h / 2.0 },
-                D2D_POINT_2F { x: x + w, y: y + h / 2.0 },
+                D2D_POINT_2F {
+                    x: x + w,
+                    y: y + h / 2.0,
+                },
             )
         } else {
             (D2D_POINT_2F { x, y }, D2D_POINT_2F { x: x + w, y: y + h })
@@ -402,7 +405,17 @@ impl Renderer {
     }
 
     /// 渐变填充圆角矩形（默认左上→右下对角；horizontal=true 时从左到右）。
-    pub fn fill_round_grad(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32, c1: u32, c2: u32, horizontal: bool) {
+    pub fn fill_round_grad(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        r: f32,
+        c1: u32,
+        c2: u32,
+        horizontal: bool,
+    ) {
         let (x, y, w, h) = self.snap_box(x, y, w, h);
         if let Some(br) = self.linear_brush(x, y, w, h, c1, c2, horizontal) {
             let rect = rr(x, y, w, h, r);
@@ -412,7 +425,16 @@ impl Renderer {
         }
     }
 
-    pub fn fill_rect_grad(&mut self, x: f32, y: f32, w: f32, h: f32, c1: u32, c2: u32, horizontal: bool) {
+    pub fn fill_rect_grad(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        c1: u32,
+        c2: u32,
+        horizontal: bool,
+    ) {
         let (x, y, w, h) = self.snap_box(x, y, w, h);
         if let Some(br) = self.linear_brush(x, y, w, h, c1, c2, horizontal) {
             let rect = D2D_RECT_F {
@@ -427,7 +449,17 @@ impl Renderer {
         }
     }
 
-    pub fn stroke_round_grad(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32, c1: u32, c2: u32, width: f32) {
+    pub fn stroke_round_grad(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        r: f32,
+        c1: u32,
+        c2: u32,
+        width: f32,
+    ) {
         let (x, y, w, h) = self.snap_box(x, y, w, h);
         let width = self.snap_width(width);
         if let Some(br) = self.linear_brush(x, y, w, h, c1, c2, true) {
@@ -467,7 +499,10 @@ impl Renderer {
         if let Some(f) = self.formats.get(&key) {
             return Some(f.clone());
         }
-        let family: Vec<u16> = FONT_FAMILY.encode_utf16().chain(std::iter::once(0)).collect();
+        let family: Vec<u16> = FONT_FAMILY
+            .encode_utf16()
+            .chain(std::iter::once(0))
+            .collect();
         let locale: Vec<u16> = "zh-cn".encode_utf16().chain(std::iter::once(0)).collect();
         let f = unsafe {
             self.fac
@@ -537,11 +572,8 @@ impl Renderer {
             return;
         };
         let utf16: Vec<u16> = s.encode_utf16().collect();
-        let Ok(layout) = (unsafe {
-            self.fac
-                .dwrite
-                .CreateTextLayout(&utf16, &format, r.w, r.h)
-        }) else {
+        let Ok(layout) = (unsafe { self.fac.dwrite.CreateTextLayout(&utf16, &format, r.w, r.h) })
+        else {
             return;
         };
         if !wrap && ellipsis {
@@ -591,22 +623,38 @@ impl Renderer {
             for (x, y) in pts.iter().skip(1) {
                 sink.AddLine(D2D_POINT_2F { x: *x, y: *y });
             }
-            sink.EndFigure(
-                windows::Win32::Graphics::Direct2D::Common::D2D1_FIGURE_END_CLOSED,
-            );
+            sink.EndFigure(windows::Win32::Graphics::Direct2D::Common::D2D1_FIGURE_END_CLOSED);
             if sink.Close().is_err() {
                 return;
             }
             let Some(b) = self.brush(color) else {
-            return;
-        };
+                return;
+            };
             self.rt.FillGeometry(&geo, &b, None);
         }
     }
 
     /// 单行文字（左对齐、垂直居中、超宽省略号）的便捷封装。
-    pub fn text_line(&mut self, r: Rect, s: &str, size: f32, weight: u16, color: u32, align: Align) {
-        self.text(r, s, size, weight, color, align, VAlign::Middle, false, true);
+    pub fn text_line(
+        &mut self,
+        r: Rect,
+        s: &str,
+        size: f32,
+        weight: u16,
+        color: u32,
+        align: Align,
+    ) {
+        self.text(
+            r,
+            s,
+            size,
+            weight,
+            color,
+            align,
+            VAlign::Middle,
+            false,
+            true,
+        );
     }
 
     /// 测量单行文字宽度（DIP）。

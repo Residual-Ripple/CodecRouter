@@ -5,15 +5,15 @@ use crate::bitmap::hbitmap_from_bgra;
 use std::sync::OnceLock;
 use windows::core::PCWSTR;
 use windows::Win32::Graphics::Direct2D::Common::{
-    D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_GRADIENT_STOP, D2D1_PIXEL_FORMAT, D2D_POINT_2F,
-    D2D_RECT_F,
+    D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_GRADIENT_STOP, D2D1_PIXEL_FORMAT,
+    D2D_POINT_2F, D2D_RECT_F,
 };
 use windows::Win32::Graphics::Direct2D::{
     D2D1CreateFactory, ID2D1Brush, ID2D1Factory, ID2D1GradientStopCollection, ID2D1RenderTarget,
-    D2D1_EXTEND_MODE_CLAMP, D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1_FEATURE_LEVEL_DEFAULT,
-    D2D1_GAMMA_2_2, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_RENDER_TARGET_PROPERTIES,
-    D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1_RENDER_TARGET_USAGE_NONE, D2D1_ROUNDED_RECT,
-    D2D1_DRAW_TEXT_OPTIONS_CLIP,
+    D2D1_DRAW_TEXT_OPTIONS_CLIP, D2D1_EXTEND_MODE_CLAMP, D2D1_FACTORY_TYPE_SINGLE_THREADED,
+    D2D1_FEATURE_LEVEL_DEFAULT, D2D1_GAMMA_2_2, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES,
+    D2D1_RENDER_TARGET_PROPERTIES, D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1_RENDER_TARGET_USAGE_NONE,
+    D2D1_ROUNDED_RECT,
 };
 use windows::Win32::Graphics::DirectWrite::{
     DWriteCreateFactory, IDWriteFactory, IDWriteTextFormat, IDWriteTextLayout,
@@ -23,15 +23,18 @@ use windows::Win32::Graphics::DirectWrite::{
 };
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
 use windows::Win32::Graphics::Imaging::{
-    IWICImagingFactory, CLSID_WICImagingFactory, GUID_WICPixelFormat32bppPBGRA,
+    CLSID_WICImagingFactory, GUID_WICPixelFormat32bppPBGRA, IWICImagingFactory,
     WICBitmapCacheOnLoad,
 };
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
 
-const INDIGO: u32 = 0xFF6C8CFF;
-const AQUA: u32 = 0xFF3FD6C0;
-const TEXT: u32 = 0xFFEEF1F8;
-const DIM: u32 = 0xFF8B95AC;
+const INDIGO: u32 = 0xFF527A43;
+const AQUA: u32 = 0xFF6F965C;
+const CARD_TOP: u32 = 0xFF24281F;
+const CARD_BOTTOM: u32 = 0xFF13160F;
+const CARD_BORDER: u32 = 0xFF3A4132;
+const TEXT: u32 = 0xFFF3F4EE;
+const DIM: u32 = 0xFFA0A899;
 
 fn cf(color: u32) -> D2D1_COLOR_F {
     D2D1_COLOR_F {
@@ -73,11 +76,22 @@ struct Ctx<'a> {
 }
 
 impl<'a> Ctx<'a> {
-    fn solid(&self, color: u32) -> Option<windows::Win32::Graphics::Direct2D::ID2D1SolidColorBrush> {
+    fn solid(
+        &self,
+        color: u32,
+    ) -> Option<windows::Win32::Graphics::Direct2D::ID2D1SolidColorBrush> {
         unsafe { self.rt.CreateSolidColorBrush(&cf(color), None).ok() }
     }
 
-    fn grad(&self, x0: f32, y0: f32, x1: f32, y1: f32, c1: u32, c2: u32) -> Option<windows::Win32::Graphics::Direct2D::ID2D1LinearGradientBrush> {
+    fn grad(
+        &self,
+        x0: f32,
+        y0: f32,
+        x1: f32,
+        y1: f32,
+        c1: u32,
+        c2: u32,
+    ) -> Option<windows::Win32::Graphics::Direct2D::ID2D1LinearGradientBrush> {
         unsafe {
             let stops = [
                 D2D1_GRADIENT_STOP {
@@ -155,14 +169,25 @@ impl<'a> Ctx<'a> {
             return;
         };
         unsafe {
-            let Ok(g) = fac.CreatePathGeometry() else { return };
+            let Ok(g) = fac.CreatePathGeometry() else {
+                return;
+            };
             let Ok(sink) = g.Open() else { return };
             sink.BeginFigure(
-                D2D_POINT_2F { x: pts[0].0, y: pts[0].1 },
+                D2D_POINT_2F {
+                    x: pts[0].0,
+                    y: pts[0].1,
+                },
                 windows::Win32::Graphics::Direct2D::Common::D2D1_FIGURE_BEGIN_FILLED,
             );
-            sink.AddLine(D2D_POINT_2F { x: pts[1].0, y: pts[1].1 });
-            sink.AddLine(D2D_POINT_2F { x: pts[2].0, y: pts[2].1 });
+            sink.AddLine(D2D_POINT_2F {
+                x: pts[1].0,
+                y: pts[1].1,
+            });
+            sink.AddLine(D2D_POINT_2F {
+                x: pts[2].0,
+                y: pts[2].1,
+            });
             sink.EndFigure(windows::Win32::Graphics::Direct2D::Common::D2D1_FIGURE_END_CLOSED);
             if sink.Close().is_err() {
                 return;
@@ -196,7 +221,11 @@ fn gfx() -> Option<&'static Gfx> {
 }
 
 /// 生成占位缩略图（S×S，预乘 ARGB）。
-pub fn placeholder_bitmap(codec: &str, container: &str, cx: u32) -> Option<windows::Win32::Graphics::Gdi::HBITMAP> {
+pub fn placeholder_bitmap(
+    codec: &str,
+    container: &str,
+    cx: u32,
+) -> Option<windows::Win32::Graphics::Gdi::HBITMAP> {
     let s = cx.clamp(16, 1024) as f32;
     unsafe {
         let g = gfx()?;
@@ -225,8 +254,8 @@ pub fn placeholder_bitmap(codec: &str, container: &str, cx: u32) -> Option<windo
         let c = Ctx { rt: &rt };
         let radius = s * 0.115;
         // 背景：深石墨渐变 + 发丝描边
-        c.fill_round_grad(0.0, 0.0, s, s, radius, 0xFF1B2238, 0xFF0C101B);
-        c.stroke_round(0.0, 0.0, s, s, radius, 0xFF2A3552, (s * 0.008).max(1.0));
+        c.fill_round_grad(0.0, 0.0, s, s, radius, CARD_TOP, CARD_BOTTOM);
+        c.stroke_round(0.0, 0.0, s, s, radius, CARD_BORDER, (s * 0.008).max(1.0));
 
         // 品牌环 + 播放三角
         let cy = s * 0.40;

@@ -25,10 +25,10 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateIconFromResourceEx, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
-    GetMessageW, GetWindowLongPtrW, GetWindowRect, HICON, IMAGE_FLAGS, IsWindow, MSG,
-    SendMessageW, SetForegroundWindow, ShowWindow, TranslateMessage,
-    SW_SHOW, WM_CLOSE, WM_CTLCOLOREDIT, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_NCDESTROY, WM_PAINT, WM_SETFONT, WM_SIZE,
+    GetMessageW, GetWindowLongPtrW, GetWindowRect, IsWindow, SendMessageW, SetForegroundWindow,
+    ShowWindow, TranslateMessage, HICON, IMAGE_FLAGS, MSG, SW_SHOW, WM_CLOSE, WM_CTLCOLOREDIT,
+    WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE,
+    WM_NCDESTROY, WM_PAINT, WM_SETFONT, WM_SIZE,
 };
 
 // ---------- 颜色工具 ----------
@@ -47,9 +47,9 @@ thread_local! {
 fn brush_for(rgb: u32) -> HBRUSH {
     EDIT_BRUSHES.with(|m| {
         let mut m = m.borrow_mut();
-        let h = *m.entry(rgb).or_insert_with(|| unsafe {
-            CreateSolidBrush(colorref(rgb)).0 as isize
-        });
+        let h = *m
+            .entry(rgb)
+            .or_insert_with(|| unsafe { CreateSolidBrush(colorref(rgb)).0 as isize });
         HBRUSH(h as *mut c_void)
     })
 }
@@ -96,11 +96,7 @@ pub fn draw_card(r: &mut Renderer, rect: Rect, radius: f32) {
 pub fn draw_play(r: &mut Renderer, cx: f32, cy: f32, h: f32, color: u32) {
     let w = h * 0.86;
     let x0 = cx - w * 0.36;
-    let pts = [
-        (x0, cy - h * 0.5),
-        (x0, cy + h * 0.5),
-        (x0 + w, cy),
-    ];
+    let pts = [(x0, cy - h * 0.5), (x0, cy + h * 0.5), (x0 + w, cy)];
     r.fill_polygon(&pts, color);
 }
 
@@ -157,7 +153,16 @@ pub fn draw_codec_badge(r: &mut Renderer, rect: Rect, codec: &str, radius: f32) 
 pub fn draw_brand_mark(r: &mut Renderer, rect: Rect, radius: f32) {
     r.fill_round_grad(rect.x, rect.y, rect.w, rect.h, radius, INDIGO, AQUA, false);
     // 顶部柔光，让方块有一点体积感
-    r.fill_round_grad(rect.x, rect.y, rect.w, rect.h * 0.55, radius, argb(26, 0xFFFFFF), argb(0, 0xFFFFFF), false);
+    r.fill_round_grad(
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h * 0.55,
+        radius,
+        argb(26, 0xFFFFFF),
+        argb(0, 0xFFFFFF),
+        false,
+    );
     let cx = rect.cx();
     let cy = rect.cy();
     let ring_r = rect.w * 0.305;
@@ -187,7 +192,16 @@ pub fn draw_hero_card(r: &mut Renderer, rect: Rect) {
         1.0,
     );
     // 左上角渐变装饰条
-    r.fill_round_grad(rect.x + 24.0, rect.y + 22.0, 34.0, 3.0, 1.5, INDIGO, AQUA, true);
+    r.fill_round_grad(
+        rect.x + 24.0,
+        rect.y + 22.0,
+        34.0,
+        3.0,
+        1.5,
+        INDIGO,
+        AQUA,
+        true,
+    );
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -210,26 +224,52 @@ pub fn btn_state(hover: bool, pressed: bool, enabled: bool) -> BtnState {
     }
 }
 
-/// 主按钮：靛蓝→青色渐变底 + 深色文字。
+/// 主按钮：森林绿渐变底 + 白色文字；悬停/按下叠一层极淡的深色蒙版，禁用态改为浅灰底。
 pub fn accent_button(r: &mut Renderer, rect: Rect, label: &str, font: f32, state: BtnState) {
-    let (c1, c2) = match state {
-        BtnState::Disabled => (argb(80, INDIGO), argb(80, AQUA)),
-        BtnState::Normal => (INDIGO, AQUA),
-        BtnState::Hover => (argb(255, 0x8CA6FF), argb(255, 0x66E4D3)),
-        BtnState::Pressed => (argb(255, 0x5E7CF2), argb(255, 0x33BFAE)),
-    };
-    r.fill_round_grad(rect.x, rect.y, rect.w, rect.h, RADIUS_BTN, c1, c2, true);
-    let fg = if state == BtnState::Disabled {
-        argb(150, ON_ACCENT)
-    } else {
-        ON_ACCENT
-    };
+    if state == BtnState::Disabled {
+        r.fill_round(rect.x, rect.y, rect.w, rect.h, RADIUS_BTN, SURFACE2);
+        r.stroke_round(rect.x, rect.y, rect.w, rect.h, RADIUS_BTN, STROKE, 1.0);
+        r.text(
+            rect,
+            label,
+            font,
+            W_SEMIBOLD,
+            FAINT,
+            Align::Center,
+            VAlign::Middle,
+            false,
+            false,
+        );
+        return;
+    }
+    r.fill_round_grad(
+        rect.x, rect.y, rect.w, rect.h, RADIUS_BTN, INDIGO, AQUA, true,
+    );
+    match state {
+        BtnState::Hover => r.fill_round(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            RADIUS_BTN,
+            argb(22, 0x000000),
+        ),
+        BtnState::Pressed => r.fill_round(
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            RADIUS_BTN,
+            argb(46, 0x000000),
+        ),
+        _ => {}
+    }
     r.text(
         rect,
         label,
         font,
         W_SEMIBOLD,
-        fg,
+        ON_ACCENT,
         Align::Center,
         VAlign::Middle,
         false,
@@ -289,8 +329,22 @@ pub fn draw_checkbox(r: &mut Renderer, rect: Rect, checked: bool, hover: bool) {
         r.fill_round_grad(rect.x, rect.y, rect.w, rect.h, 4.5, INDIGO, AQUA, true);
         let (cx, cy) = (rect.cx(), rect.cy());
         let s = rect.w * 0.24;
-        r.line(cx - s, cy + s * 0.1, cx - s * 0.15, cy + s * 0.9, ON_ACCENT, 1.8);
-        r.line(cx - s * 0.15, cy + s * 0.9, cx + s, cy - s * 0.7, ON_ACCENT, 1.8);
+        r.line(
+            cx - s,
+            cy + s * 0.1,
+            cx - s * 0.15,
+            cy + s * 0.9,
+            ON_ACCENT,
+            1.8,
+        );
+        r.line(
+            cx - s * 0.15,
+            cy + s * 0.9,
+            cx + s,
+            cy - s * 0.7,
+            ON_ACCENT,
+            1.8,
+        );
     } else {
         r.fill_round(rect.x, rect.y, rect.w, rect.h, 4.5, INPUT_BG);
         r.stroke_round(
@@ -340,7 +394,14 @@ pub fn draw_gear(r: &mut Renderer, cx: f32, cy: f32, radius: f32, color: u32) {
 /// 首页/打开图标（播放圆环，与品牌标记同构）。
 pub fn draw_home_icon(r: &mut Renderer, cx: f32, cy: f32, radius: f32, color: u32) {
     r.stroke_ellipse(cx, cy, radius * 0.80, radius * 0.80, color, 1.6);
-    draw_play_round(r, cx + radius * 0.04, cy, radius * 0.60, radius * 0.09, color);
+    draw_play_round(
+        r,
+        cx + radius * 0.04,
+        cy,
+        radius * 0.60,
+        radius * 0.09,
+        color,
+    );
 }
 
 /// 设置图标：三条滑杆（比齿轮更干净，小尺寸更清晰）。
@@ -369,7 +430,13 @@ pub fn draw_folder_icon(r: &mut Renderer, cx: f32, cy: f32, size: f32, color: u3
 /// 电源图标（退出）。
 pub fn draw_power_icon(r: &mut Renderer, cx: f32, cy: f32, radius: f32, color: u32) {
     r.stroke_ellipse(cx, cy, radius * 0.72, radius * 0.72, color, 1.6);
-    r.fill_rect(cx - radius * 0.11, cy - radius * 0.95, radius * 0.22, radius * 0.95, SURFACE);
+    r.fill_rect(
+        cx - radius * 0.11,
+        cy - radius * 0.95,
+        radius * 0.22,
+        radius * 0.95,
+        BG_RAIL,
+    );
     r.line(cx, cy - radius * 0.95, cx, cy - radius * 0.25, color, 1.8);
 }
 
@@ -405,18 +472,26 @@ pub fn create_edit(parent: HWND, id: usize, text: &str, dpi: f32, font_size: f32
         let family = wide(FONT_FAMILY);
         let px = -(font_size * dpi / 96.0).round() as i32;
         let hfont = CreateFontW(
-            px, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, PCWSTR(family.as_ptr()),
+            px,
+            0,
+            0,
+            0,
+            400,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            5,
+            0,
+            PCWSTR(family.as_ptr()),
         );
-        SendMessageW(
-            hwnd,
-            WM_SETFONT,
-            WPARAM(hfont.0 as usize),
-            LPARAM(1),
-        );
+        SendMessageW(hwnd, WM_SETFONT, WPARAM(hfont.0 as usize), LPARAM(1));
         let pad = (8.0 * dpi / 96.0).round() as isize;
         SendMessageW(
             hwnd,
-            0x00D3, // EM_SETMARGINS
+            0x00D3,    // EM_SETMARGINS
             WPARAM(3), // EC_LEFTMARGIN | EC_RIGHTMARGIN
             LPARAM((pad << 16) | pad),
         );
@@ -440,10 +515,8 @@ fn pick_file(owner: HWND, title: &str, filters: &[(&str, &str)]) -> Option<Strin
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
         let wt = windows::core::HSTRING::from(title);
         let _ = dialog.SetTitle(PCWSTR(wt.as_ptr()));
-        let bufs: Vec<(Vec<u16>, Vec<u16>)> = filters
-            .iter()
-            .map(|(n, s)| (wide(n), wide(s)))
-            .collect();
+        let bufs: Vec<(Vec<u16>, Vec<u16>)> =
+            filters.iter().map(|(n, s)| (wide(n), wide(s))).collect();
         let specs: Vec<COMDLG_FILTERSPEC> = bufs
             .iter()
             .map(|(n, s)| COMDLG_FILTERSPEC {
@@ -480,7 +553,11 @@ pub fn pick_video_file(owner: HWND) -> Option<String> {
 
 /// 选择播放器程序对话框。
 pub fn pick_exe_file(owner: HWND, title: &str) -> Option<String> {
-    pick_file(owner, title, &[("程序 (*.exe)", "*.exe"), ("所有文件", "*.*")])
+    pick_file(
+        owner,
+        title,
+        &[("程序 (*.exe)", "*.exe"), ("所有文件", "*.*")],
+    )
 }
 
 // ---------- 名称输入对话框 ----------
@@ -518,7 +595,9 @@ impl PromptDialog {
             let ew = ((w - 40.0) * s).round() as i32;
             let eh = (34.0 * s).round() as i32;
             let _ = unsafe {
-                windows::Win32::UI::WindowsAndMessaging::SetWindowPos(self.edit, None::<&HWND>,
+                windows::Win32::UI::WindowsAndMessaging::SetWindowPos(
+                    self.edit,
+                    None::<&HWND>,
                     x,
                     y,
                     ew,
@@ -540,7 +619,7 @@ impl PromptDialog {
             return;
         };
         r.begin();
-        r.clear(BG);
+        r.clear(SURFACE);
         // 边框
         r.stroke_round(0.5, 0.5, w - 1.0, h - 1.0, 12.0, STROKE2, 1.0);
         // 标题
@@ -570,7 +649,8 @@ impl PromptDialog {
         // 输入框外框（EDIT 子窗口覆盖内部）
         let s = self.dpi / 96.0;
         let er = Rect::new(20.0, 68.0, w - 40.0, 34.0);
-        let focused = unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetFocus() } == self.edit;
+        let focused =
+            unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetFocus() } == self.edit;
         r.fill_round(er.x, er.y, er.w, er.h, 8.0, INPUT_BG);
         r.stroke_round(
             er.x,
@@ -599,7 +679,10 @@ impl PromptDialog {
     }
 
     fn hit_at(&self, x: f32, y: f32) -> Option<u8> {
-        self.hit.iter().find(|(_, r)| r.contains(x, y)).map(|(id, _)| *id)
+        self.hit
+            .iter()
+            .find(|(_, r)| r.contains(x, y))
+            .map(|(id, _)| *id)
     }
 
     fn accept(&mut self) {
@@ -629,9 +712,7 @@ impl WindowHandler for PromptDialog {
     fn handle(&mut self, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
         unsafe {
             match msg {
-                WM_NCCREATE => {
-                    LRESULT(1)
-                }
+                WM_NCCREATE => LRESULT(1),
                 windows::Win32::UI::WindowsAndMessaging::WM_CREATE => {
                     self.dpi = dpi_of(self.hwnd);
                     let edit = create_edit(self.hwnd, 1, "", self.dpi, 12.0);
@@ -664,7 +745,8 @@ impl WindowHandler for PromptDialog {
                     let h = self.hit_at(x, y);
                     if h != self.hover {
                         self.hover = h;
-                        let _ = windows::Win32::Graphics::Gdi::InvalidateRect(self.hwnd, None, false);
+                        let _ =
+                            windows::Win32::Graphics::Gdi::InvalidateRect(self.hwnd, None, false);
                     }
                     track_mouse_leave(self.hwnd);
                     LRESULT(0)
@@ -682,7 +764,8 @@ impl WindowHandler for PromptDialog {
                         begin_caption_drag(self.hwnd);
                     } else {
                         self.pressed = self.hit_at(x, y);
-                        let _ = windows::Win32::Graphics::Gdi::InvalidateRect(self.hwnd, None, false);
+                        let _ =
+                            windows::Win32::Graphics::Gdi::InvalidateRect(self.hwnd, None, false);
                     }
                     LRESULT(0)
                 }
@@ -697,7 +780,8 @@ impl WindowHandler for PromptDialog {
                                 self.cancel();
                             }
                         }
-                        let _ = windows::Win32::Graphics::Gdi::InvalidateRect(self.hwnd, None, false);
+                        let _ =
+                            windows::Win32::Graphics::Gdi::InvalidateRect(self.hwnd, None, false);
                     }
                     LRESULT(0)
                 }
@@ -765,7 +849,9 @@ pub fn prompt_text(
             let _ = GetWindowRect(owner, &mut rc);
             let x = rc.left + ((rc.right - rc.left) - w) / 2;
             let y = rc.top + ((rc.bottom - rc.top) - h) / 2;
-            let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(hwnd, None::<&HWND>,
+            let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(
+                hwnd,
+                None::<&HWND>,
                 x,
                 y,
                 0,
@@ -960,7 +1046,7 @@ impl PopupList {
             return;
         };
         r.begin();
-        r.clear(0xFF171E2E);
+        r.clear(SURFACE);
         r.stroke_round(0.5, 0.5, w - 1.0, h - 1.0, 10.0, STROKE2, 1.0);
         r.push_clip(0.0, 2.0, w, h - 4.0);
         for (i, item) in self.items.iter().enumerate() {
@@ -977,8 +1063,12 @@ impl PopupList {
                 Rect::new(rect.x + 10.0, rect.y, rect.w - 16.0, rect.h),
                 item,
                 12.0,
-                if self.selected == i { W_SEMIBOLD } else { W_REGULAR },
-                if self.selected == i { AQUA } else { TEXT },
+                if self.selected == i {
+                    W_SEMIBOLD
+                } else {
+                    W_REGULAR
+                },
+                if self.selected == i { ACCENT } else { TEXT },
                 Align::Left,
             );
         }
@@ -990,7 +1080,14 @@ impl PopupList {
             let content_h = self.items.len() as f32 * POPUP_ITEM_H + 8.0;
             let thumb_h = (track_h * h / content_h).max(20.0);
             let t = self.scroll / max_scroll;
-            r.fill_round(track_x, track_y + (track_h - thumb_h) * t, 4.0, thumb_h, 2.0, argb(130, STROKE2));
+            r.fill_round(
+                track_x,
+                track_y + (track_h - thumb_h) * t,
+                4.0,
+                thumb_h,
+                2.0,
+                argb(130, STROKE2),
+            );
         }
         if !r.end() {
             self.renderer = None;
@@ -1043,7 +1140,9 @@ impl WindowHandler for PopupList {
                     if self.hover != i {
                         self.hover = i;
                         unsafe {
-                            let _ = windows::Win32::Graphics::Gdi::InvalidateRect(self.hwnd, None, false);
+                            let _ = windows::Win32::Graphics::Gdi::InvalidateRect(
+                                self.hwnd, None, false,
+                            );
                         }
                     }
                 }
@@ -1072,7 +1171,8 @@ impl WindowHandler for PopupList {
             }
             windows::Win32::UI::WindowsAndMessaging::WM_MOUSEWHEEL => {
                 let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as i32;
-                self.scroll = (self.scroll - delta as f32 / 120.0 * POPUP_ITEM_H).clamp(0.0, self.max_scroll());
+                self.scroll = (self.scroll - delta as f32 / 120.0 * POPUP_ITEM_H)
+                    .clamp(0.0, self.max_scroll());
                 unsafe {
                     let _ = windows::Win32::Graphics::Gdi::InvalidateRect(self.hwnd, None, false);
                 }
@@ -1092,7 +1192,9 @@ impl WindowHandler for PopupList {
                             self.hover -= 1;
                             self.ensure_visible();
                             unsafe {
-                                let _ = windows::Win32::Graphics::Gdi::InvalidateRect(self.hwnd, None, false);
+                                let _ = windows::Win32::Graphics::Gdi::InvalidateRect(
+                                    self.hwnd, None, false,
+                                );
                             }
                         }
                     }
@@ -1101,7 +1203,9 @@ impl WindowHandler for PopupList {
                             self.hover += 1;
                             self.ensure_visible();
                             unsafe {
-                                let _ = windows::Win32::Graphics::Gdi::InvalidateRect(self.hwnd, None, false);
+                                let _ = windows::Win32::Graphics::Gdi::InvalidateRect(
+                                    self.hwnd, None, false,
+                                );
                             }
                         }
                     }
@@ -1153,7 +1257,11 @@ mod tests {
             let data = make_icon_data(size);
             assert!(data.len() > 22 + 40);
             let icon = make_app_icon(size);
-            assert!(icon.is_some(), "CreateIconFromResourceEx failed for {}", size);
+            assert!(
+                icon.is_some(),
+                "CreateIconFromResourceEx failed for {}",
+                size
+            );
             let icon = icon.unwrap();
             assert!(!icon.0.is_null());
             unsafe {

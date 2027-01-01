@@ -66,7 +66,10 @@ impl Src {
     fn read_at(&self, pos: u64, buf: &mut [u8]) -> usize {
         let mut total = 0usize;
         while total < buf.len() {
-            match self.file.seek_read(&mut buf[total..], pos.saturating_add(total as u64)) {
+            match self
+                .file
+                .seek_read(&mut buf[total..], pos.saturating_add(total as u64))
+            {
                 Ok(0) => break,
                 Ok(n) => total += n,
                 Err(_) => break,
@@ -181,15 +184,20 @@ fn sniff(src: &Src) -> Option<&'static str> {
 fn probe_by_container(src: &Src, kind: &str) -> ProbeResult {
     match kind {
         "mp4" => probe_mp4(src).unwrap_or_else(|| ProbeResult::unknown("MP4/MOV", "未能解析 stsd")),
-        "mkv" => {
-            probe_matroska(src).unwrap_or_else(|| ProbeResult::unknown("MKV/WebM", "未能解析 CodecID"))
-        }
+        "mkv" => probe_matroska(src)
+            .unwrap_or_else(|| ProbeResult::unknown("MKV/WebM", "未能解析 CodecID")),
         "avi" => probe_avi(src).unwrap_or_else(|| ProbeResult::unknown("AVI", "未能解析 strf")),
         "flv" => probe_flv(src).unwrap_or_else(|| ProbeResult::unknown("FLV", "未能解析视频 Tag")),
-        "ts" => probe_ts(src).unwrap_or_else(|| ProbeResult::unknown("MPEG-TS", "未能解析 PAT/PMT")),
-        "asf" => probe_asf(src).unwrap_or_else(|| ProbeResult::unknown("ASF/WMV", "未能解析流属性")),
+        "ts" => {
+            probe_ts(src).unwrap_or_else(|| ProbeResult::unknown("MPEG-TS", "未能解析 PAT/PMT"))
+        }
+        "asf" => {
+            probe_asf(src).unwrap_or_else(|| ProbeResult::unknown("ASF/WMV", "未能解析流属性"))
+        }
         "ps" => probe_ps(src).unwrap_or_else(|| ProbeResult::unknown("MPEG-PS", "未能找到序列头")),
-        "rm" => probe_rm(src).unwrap_or_else(|| ProbeResult::unknown("RealMedia", "未能解析视频流")),
+        "rm" => {
+            probe_rm(src).unwrap_or_else(|| ProbeResult::unknown("RealMedia", "未能解析视频流"))
+        }
         "ogg" => probe_ogg(src).unwrap_or_else(|| ProbeResult::unknown("Ogg", "未能解析流标识")),
         _ => ProbeResult::unknown("?", "未知容器"),
     }
@@ -556,14 +564,13 @@ fn probe_ts(src: &Src) -> Option<ProbeResult> {
     // 探测包长：188（TS）或 192（M2TS，4 字节时间戳前缀）
     let mut probe = [0u8; 400];
     let got = src.read_at(0, &mut probe);
-    let (pkt, offset): (usize, usize) =
-        if got >= 380 && probe[0] == 0x47 && probe[188] == 0x47 {
-            (188, 0)
-        } else if got >= 388 && probe[4] == 0x47 && probe[196] == 0x47 {
-            (192, 4)
-        } else {
-            return None;
-        };
+    let (pkt, offset): (usize, usize) = if got >= 380 && probe[0] == 0x47 && probe[188] == 0x47 {
+        (188, 0)
+    } else if got >= 388 && probe[4] == 0x47 && probe[196] == 0x47 {
+        (192, 4)
+    } else {
+        return None;
+    };
 
     let limit = src.len.min(4 * 1024 * 1024);
     let mut pmt_pid: i32 = -1;
@@ -780,7 +787,10 @@ fn probe_ps(src: &Src) -> Option<ProbeResult> {
         buf.copy_within(total - carry..total, 0);
     }
     if saw_pack {
-        Some(ProbeResult::unknown("MPEG-PS", "找到 pack 头但无视频序列头"))
+        Some(ProbeResult::unknown(
+            "MPEG-PS",
+            "找到 pack 头但无视频序列头",
+        ))
     } else {
         None
     }
@@ -857,7 +867,8 @@ mod tests {
     impl TempFile {
         fn new(name: &str, data: &[u8]) -> Self {
             let id = COUNTER.fetch_add(1, Ordering::SeqCst);
-            let dir = std::env::temp_dir().join(format!("codecrouter-probe-test-{}", std::process::id()));
+            let dir =
+                std::env::temp_dir().join(format!("codecrouter-probe-test-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             let path = dir.join(format!("{}-{}", id, name));
             std::fs::write(&path, data).unwrap();
@@ -968,7 +979,11 @@ mod tests {
         } else if n < 0x3FFF {
             vec![0x40 | (n >> 8) as u8, (n & 0xFF) as u8]
         } else {
-            vec![0x20 | (n >> 16) as u8, ((n >> 8) & 0xFF) as u8, (n & 0xFF) as u8]
+            vec![
+                0x20 | (n >> 16) as u8,
+                ((n >> 8) & 0xFF) as u8,
+                (n & 0xFF) as u8,
+            ]
         }
     }
     fn ebml_elem(id: &[u8], payload: &[u8]) -> Vec<u8> {
@@ -983,7 +998,10 @@ mod tests {
         let codec = ebml_elem(&[0x86], codec_id.as_bytes());
         let track = ebml_elem(&[0xAE], &codec);
         let tracks = ebml_elem(&[0x16, 0x54, 0xAE, 0x6B], &track);
-        let info = ebml_elem(&[0x15, 0x49, 0xA9, 0x66], &ebml_elem(&[0x44, 0x89], &[0x40]));
+        let info = ebml_elem(
+            &[0x15, 0x49, 0xA9, 0x66],
+            &ebml_elem(&[0x44, 0x89], &[0x40]),
+        );
         let segment = ebml_elem(&[0x18, 0x53, 0x80, 0x67], &[info, tracks].concat());
         [ebml, segment].concat()
     }
@@ -1065,7 +1083,10 @@ mod tests {
             assert_eq!(r.container, "AVI");
             assert_eq!(r.codec, codec);
             assert_eq!(r.codec_display, display);
-            assert_eq!(r.detail, format!("biCompression: {}", std::str::from_utf8(fcc).unwrap()));
+            assert_eq!(
+                r.detail,
+                format!("biCompression: {}", std::str::from_utf8(fcc).unwrap())
+            );
         }
         let f = TempFile::new("a.avi", &avi_bytes(b"ABCD"));
         let r = probe(f.path());
@@ -1110,7 +1131,10 @@ mod tests {
             assert_eq!(r.detail, format!("FLV VideoTag codecID: {}", id));
         }
         // Enhanced FLV
-        let f = TempFile::new("e.flv", &flv_bytes(&[0x80 | 0x17, 0x00, b'h', b'v', b'c', b'1']));
+        let f = TempFile::new(
+            "e.flv",
+            &flv_bytes(&[0x80 | 0x17, 0x00, b'h', b'v', b'c', b'1']),
+        );
         let r = probe(f.path());
         assert_eq!(r.codec, "HEVC");
         assert_eq!(r.detail, "Enhanced FLV FourCC: hvc1");
@@ -1248,7 +1272,10 @@ mod tests {
             assert_eq!(r.container, "ASF/WMV");
             assert_eq!(r.codec, codec);
             assert_eq!(r.codec_display, display);
-            assert_eq!(r.detail, format!("biCompression: {}", std::str::from_utf8(fcc).unwrap()));
+            assert_eq!(
+                r.detail,
+                format!("biCompression: {}", std::str::from_utf8(fcc).unwrap())
+            );
         }
     }
 
@@ -1349,7 +1376,10 @@ mod tests {
         let cases: Vec<(&str, Vec<u8>)> = vec![
             ("empty.mp4", vec![]),
             ("tiny.mkv", vec![0x1A, 0x45, 0xDF]),
-            ("bad.mkv", vec![0x1A, 0x45, 0xDF, 0xA3, 0xFF, 0xFF, 0xFF, 0xFF, 0x01, 0x02]),
+            (
+                "bad.mkv",
+                vec![0x1A, 0x45, 0xDF, 0xA3, 0xFF, 0xFF, 0xFF, 0xFF, 0x01, 0x02],
+            ),
             ("bad.ts", {
                 let mut v = vec![0x47u8; 400];
                 for i in (0..400).step_by(7) {

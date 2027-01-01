@@ -3,7 +3,7 @@
 #![allow(dead_code)]
 
 use std::ffi::c_void;
-use windows::core::{PCWSTR, HSTRING};
+use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MonitorFromWindow, HBRUSH, MONITORINFO, MONITOR_DEFAULTTONEAREST,
@@ -18,14 +18,14 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GetClientRect, GetWindowLongPtrW,
     GetWindowRect, GetWindowTextLengthW, GetWindowTextW, IsZoomed, LoadCursorW, MessageBoxW,
     RegisterClassExW, SendMessageW, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos,
-    SetWindowTextW, ShowWindow, SystemParametersInfoW, CREATESTRUCTW, CS_DBLCLKS, CS_HREDRAW, CS_VREDRAW,
-    GWLP_USERDATA, HICON, HMENU, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTLEFT,
-    HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, IDC_ARROW, IDYES, MB_ICONERROR, MB_ICONINFORMATION,
-    MB_ICONQUESTION, MB_ICONWARNING, MB_OK, MB_YESNO, MESSAGEBOX_RESULT, MESSAGEBOX_STYLE,
-    NCCALCSIZE_PARAMS, SPI_GETWORKAREA, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER, SW_HIDE,
-    SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SW_SHOWNOACTIVATE, WINDOW_EX_STYLE,
-    WINDOW_STYLE, WM_NCCALCSIZE, WM_NCCREATE, WM_NCDESTROY, WM_NCLBUTTONDOWN, WNDCLASSEXW,
-    WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
+    SetWindowTextW, ShowWindow, SystemParametersInfoW, CREATESTRUCTW, CS_DBLCLKS, CS_HREDRAW,
+    CS_VREDRAW, GWLP_USERDATA, HICON, HMENU, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION,
+    HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, IDC_ARROW, IDYES, MB_ICONERROR,
+    MB_ICONINFORMATION, MB_ICONQUESTION, MB_ICONWARNING, MB_OK, MB_YESNO, MESSAGEBOX_RESULT,
+    MESSAGEBOX_STYLE, NCCALCSIZE_PARAMS, SPI_GETWORKAREA, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER,
+    SW_HIDE, SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SW_SHOWNOACTIVATE, SW_SHOWNORMAL,
+    WINDOW_EX_STYLE, WINDOW_STYLE, WM_NCCALCSIZE, WM_NCCREATE, WM_NCDESTROY, WM_NCLBUTTONDOWN,
+    WNDCLASSEXW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
 };
 
 pub const WM_APP: u32 = 0x8000;
@@ -284,7 +284,10 @@ pub unsafe fn track_mouse_leave(hwnd: HWND) {
     let _ = TrackMouseEvent(&mut tme);
 }
 
-pub unsafe fn show_window(hwnd: HWND, cmd: windows::Win32::UI::WindowsAndMessaging::SHOW_WINDOW_CMD) {
+pub unsafe fn show_window(
+    hwnd: HWND,
+    cmd: windows::Win32::UI::WindowsAndMessaging::SHOW_WINDOW_CMD,
+) {
     let _ = ShowWindow(hwnd, cmd);
 }
 
@@ -298,7 +301,12 @@ fn hstring(s: &str) -> HSTRING {
     HSTRING::from(s)
 }
 
-pub unsafe fn msg_box(owner: HWND, text: &str, caption: &str, style: MESSAGEBOX_STYLE) -> MESSAGEBOX_RESULT {
+pub unsafe fn msg_box(
+    owner: HWND,
+    text: &str,
+    caption: &str,
+    style: MESSAGEBOX_STYLE,
+) -> MESSAGEBOX_RESULT {
     let t = hstring(text);
     let c = hstring(caption);
     MessageBoxW(owner, PCWSTR(t.as_ptr()), PCWSTR(c.as_ptr()), style)
@@ -396,12 +404,20 @@ pub fn move_window(hwnd: HWND, x: i32, y: i32, w: i32, h: i32, no_activate: bool
 
 pub fn resize_only(hwnd: HWND, w: i32, h: i32) {
     unsafe {
-        let _ = SetWindowPos(hwnd, None, 0, 0, w, h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        let _ = SetWindowPos(
+            hwnd,
+            None,
+            0,
+            0,
+            w,
+            h,
+            SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE,
+        );
     }
 }
 
-/// 应用窗口外观：深色系统框（Win10 1903+ 的 DWM 边框/阴影配色）+ 系统圆角（Win11）。
-/// 返回系统是否应用了圆角；为 true 时窗口边框应由自绘圆角发丝线绘制（半径 8）。
+/// 应用窗口外观：亮色系统框（DWM 边框/阴影按亮色主题，避免系统菜单、滚动条变暗）
+/// + 系统圆角（Win11）。返回系统是否应用了圆角；为 true 时窗口边框由自绘圆角发丝线绘制（半径 8）。
 pub fn apply_window_chrome(hwnd: HWND, round: bool) -> bool {
     use windows::Win32::Graphics::Dwm::{
         DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE,
@@ -409,7 +425,8 @@ pub fn apply_window_chrome(hwnd: HWND, round: bool) -> bool {
         DWMWINDOWATTRIBUTE, DWM_WINDOW_CORNER_PREFERENCE,
     };
     unsafe {
-        let dark: i32 = 1;
+        // 亮色主题：显式写 0，避免系统按深色渲染边框/菜单
+        let dark: i32 = 0;
         let _ = DwmSetWindowAttribute(
             hwnd,
             DWMWA_USE_IMMERSIVE_DARK_MODE,

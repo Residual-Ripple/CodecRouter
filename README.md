@@ -34,14 +34,14 @@
 
 ### 3. 全新视觉设计（与参考项目区分）
 
-原版是「深蓝 + 薄荷绿」，本版是独立的 **Prism** 设计语言：
+原版是「深蓝 + 薄荷绿」，本版是独立的 **Light Editorial** 设计语言（暖白 + 森林绿）：
 
-- 深石墨底 `#0B0D13` + 靛蓝→青色渐变主色（`#6C8CFF → #3FD6C0`）+ 琥珀辅助色
+- 暖白底 `#F6F6F1` / 侧栏 `#EDEFE8` / 卡片纯白 `#FFFFFF`，森林绿主色 `#527A43 → #6F965C`，文字墨绿黑 `#252921`，描边 `#E2E4DC / #CBD4C4`
 - 左侧图标栏 + 大标题 Hero 区 + **「容器 → 编码 → 播放器」管线式结果展示**（原版是三格并排徽章）
-- 渐变描边卡片、胶囊状态条、圆角弹层
-- **新图标「Prism Ring」**：靛蓝→青色渐变圆角方块 + 白色圆环与圆角播放三角，用 SDF（有符号距离场）逐像素抗锯齿渲染，16–256 px 全尺寸一致；多尺寸 ICO 通过 `windres` 嵌入 exe（资源管理器/任务栏/快捷方式显示），界面内品牌标记、托盘与窗口图标同源
-- **边缘质感打磨**：所有填充矩形吸附到设备像素网格、发丝线恒为 1 设备像素（任意 DPI 都不糊）；自绘 1px 窗口轮廓 + Win10 深色系统框 / Win11 原生圆角（`DWMWA_WINDOW_CORNER_PREFERENCE`）；Toast 与下拉弹层同样走系统圆角（Win10 退回圆角窗口区域）；设置导航图标改为更干净的滑杆
-- 设置页统一新风格：徽章化编码列表、行内展开/折叠、深色原生 EDIT 输入框（中文输入法/选区/光标正常）、圆角下拉弹层
+- 浅鼠尾草绿卡片与胶囊状态条、渐变描边 Hero 卡片、圆角弹层；Toast 为纯白浮层（选择器列表带暖白底 + 细描边，选中行浅鼠尾草绿 + 森林绿边框）
+- **应用图标「Prism Ring」**：森林绿渐变圆角方块 + 白色圆环与圆角播放三角，用 SDF（有符号距离场）逐像素抗锯齿渲染，16–256 px 全尺寸一致；多尺寸 ICO 通过 `windres` 嵌入 exe（资源管理器/任务栏/快捷方式显示），界面内品牌标记、托盘与窗口图标同源
+- **边缘质感打磨**：所有填充矩形吸附到设备像素网格、发丝线恒为 1 设备像素（任意 DPI 都不糊）；自绘 1px 窗口轮廓 + Win10 亮色系统框 / Win11 原生圆角（`DWMWA_WINDOW_CORNER_PREFERENCE`）；Toast 与下拉弹层同样走系统圆角（Win10 退回圆角窗口区域）；设置导航图标为更干净的滑杆
+- 设置页统一新风格：徽章化编码列表、行内展开/折叠、原生 EDIT 输入框（暖白底 + 深色文字，中文输入法/选区/光标正常）、浅色圆角下拉弹层
 - 全部界面 Direct2D + DirectWrite 软件光栅化自绘：不创建 D3D 设备，低配设备/远程桌面也能跑
 
 ### 4. 优化对比（本机实测，Release）
@@ -94,7 +94,7 @@
 │   │       ├── toast.rs        # 右下角 Toast / 选择器卡片
 │   │       ├── widgets.rs      # 控件绘制、图标生成、文件对话框、输入对话框、PopupList
 │   │       ├── gfx.rs          # Direct2D / DirectWrite 封装
-│   │       ├── theme.rs        # Prism 设计变量
+│   │       ├── theme.rs        # Light Editorial 设计变量（暖白 + 森林绿）
 │   │       └── win.rs          # 无边框窗口、DPI、消息循环基础设施
 │   └── codecrouter-thumb/      # 缩略图 COM DLL（含 COM 端到端测试）
 └── .tools/                     # 本地工具链（MinGW-w64、.NET SDK 对照用，不入库）
@@ -213,7 +213,7 @@ codecrouter settings path                            设置文件路径
   1. **内嵌封面**（画质最好）：MP4 `covr`（兼容 ISO FullBox 与 QuickTime 两种 `meta`、多个 `data` 原子逐个校验图片魔数）；MKV/WebM 附件（兼容 Segment/Attachments 使用"未知长度"的文件——ffmpeg/WebM 常见；按 `cover.*` > `small_cover` > `poster` > `folder` > 图片 mime 择优）。容器按文件头嗅探，改名文件同样能提取；`IInitializeWithFile` 与 `IInitializeWithStream` 两条路径都支持（路径为空时直接读流）。
   2. **Media Foundation 首帧**：没有封面时用系统解码器抽帧，取前 12 帧中亮度方差最大的一帧（避开片头黑场），支持 NV12 / RGB32 输出与 `MF_MT_VIDEO_ROTATION` 旋转（竖拍视频方向正确）。本机实测 H.264 MP4、WMV、XviD AVI 都能抽出真实画面。
   3. **委托系统原处理器**：安装时按原版顺序备份（`.ext\shellex` → `SystemFileAssociations\.ext` → ProgId → `SystemFileAssociations\video`），有备份且不是自身时调用并防递归。
-  4. **品牌占位卡片**：以上都不行时（如本机没装 HEVC 扩展的 HEVC 视频、AV1/RM/OGV/FLV 等），生成深色圆角卡片，显示渐变圆环播放标 + 编码短标签（HEVC / H.264 / AV1 …）+ 容器名，风格与主程序一致。
+  4. **品牌占位卡片**：以上都不行时（如本机没装 HEVC 扩展的 HEVC 视频、AV1/RM/OGV/FLV 等），生成暖深色圆角卡片，显示森林绿渐变圆环播放标 + 编码短标签（HEVC / H.264 / AV1 …）+ 容器名，风格与主程序一致。
   - `codecrouter thumb debug .mp4 --dump` 可查看当前注册情况。
 - **单实例**：常驻进程通过隐藏顶层窗口（类名 `CodecRouterPlayer.IPC.{...}`）接收 `WM_COPYDATA`；与提权进程混用时受 UIPI 限制，属 Windows 机制。
 

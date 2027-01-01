@@ -4,20 +4,21 @@
 use crate::app::{self, Shared};
 use crate::gfx::{Align, Renderer, VAlign};
 use crate::theme::*;
-use crate::win::*;
 use crate::widgets::*;
+use crate::win::*;
 use codec_core::probe::ProbeResult;
 use codec_core::settings::InstalledPlayer;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, InvalidateRect, PAINTSTRUCT};
 use windows::Win32::UI::WindowsAndMessaging::{
     DefWindowProcW, DestroyWindow, KillTimer, PostMessageW, SetTimer, ShowWindow,
-    SW_SHOWNOACTIVATE, WM_CLOSE, WM_DESTROY, WM_ERASEBKGND, WM_KEYDOWN,
-    WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_NCDESTROY,
-    WM_PAINT, WM_SETCURSOR, WM_TIMER,
+    SW_SHOWNOACTIVATE, WM_CLOSE, WM_DESTROY, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDBLCLK,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_NCDESTROY, WM_PAINT, WM_SETCURSOR,
+    WM_TIMER,
 };
 
-const TOAST_BG: u32 = 0xFF161C2C;
+// Toast 使用纯白浮层；描边和投影与亮色主界面统一。
+const TOAST_BG: u32 = 0xFFFFFFFF;
 const WM_MOUSEWHEEL_MSG: u32 = 0x020A;
 
 struct PickerState {
@@ -163,16 +164,44 @@ impl Toast {
                 // 编码 · 容器 → 目标
                 let mut x = 78.0f32;
                 let cw = r.measure(codec_display, 11.5, W_SEMIBOLD);
-                r.text_line(Rect::new(x, 37.0, cw + 2.0, 16.0), codec_display, 11.5, W_SEMIBOLD, AQUA, Align::Left);
+                r.text_line(
+                    Rect::new(x, 37.0, cw + 2.0, 16.0),
+                    codec_display,
+                    11.5,
+                    W_SEMIBOLD,
+                    AQUA,
+                    Align::Left,
+                );
                 x += cw + 4.0;
                 let dot_w = r.measure("·", 11.5, W_REGULAR);
-                r.text_line(Rect::new(x, 37.0, dot_w + 2.0, 16.0), "·", 11.5, W_REGULAR, FAINT, Align::Left);
+                r.text_line(
+                    Rect::new(x, 37.0, dot_w + 2.0, 16.0),
+                    "·",
+                    11.5,
+                    W_REGULAR,
+                    FAINT,
+                    Align::Left,
+                );
                 x += dot_w + 6.0;
                 let cw2 = r.measure(container, 11.5, W_REGULAR);
-                r.text_line(Rect::new(x, 37.0, cw2 + 2.0, 16.0), container, 11.5, W_REGULAR, DIM, Align::Left);
+                r.text_line(
+                    Rect::new(x, 37.0, cw2 + 2.0, 16.0),
+                    container,
+                    11.5,
+                    W_REGULAR,
+                    DIM,
+                    Align::Left,
+                );
                 x += cw2 + 8.0;
                 let arrow_w = r.measure("→", 11.5, W_REGULAR);
-                r.text_line(Rect::new(x, 37.0, arrow_w + 2.0, 16.0), "→", 11.5, W_REGULAR, ACCENT, Align::Left);
+                r.text_line(
+                    Rect::new(x, 37.0, arrow_w + 2.0, 16.0),
+                    "→",
+                    11.5,
+                    W_REGULAR,
+                    ACCENT,
+                    Align::Left,
+                );
                 x += arrow_w + 6.0;
                 r.text_line(
                     Rect::new(x, 37.0, (w - 16.0 - x).max(10.0), 16.0),
@@ -276,6 +305,24 @@ impl Toast {
 
                 // 列表
                 let list_rect = Rect::new(10.0, 64.0, w - 20.0, picker_list_h(&p.players));
+                // 列表容器：暖白底 + 细描边，避免播放器行漂浮在空白背景上。
+                r.fill_round(
+                    list_rect.x,
+                    list_rect.y,
+                    list_rect.w,
+                    list_rect.h,
+                    7.0,
+                    INPUT_BG,
+                );
+                r.stroke_round(
+                    list_rect.x,
+                    list_rect.y,
+                    list_rect.w,
+                    list_rect.h,
+                    7.0,
+                    STROKE,
+                    1.0,
+                );
                 if p.players.is_empty() {
                     r.text(
                         list_rect,
@@ -299,11 +346,14 @@ impl Toast {
                         let item = Rect::new(list_rect.x, y, list_rect.w, ITEM_H - 4.0);
                         let selected = i == p.selected;
                         let hovered = self.hover == Some(ToastHit::Player(i));
-                        if hovered || selected {
-                            r.fill_round(item.x, item.y, item.w, item.h, 9.0, SURFACE2);
+                        // 未选中行保持干净；悬停时用极浅灰绿提示。
+                        if hovered && !selected {
+                            r.fill_round(item.x, item.y, item.w, item.h, 6.0, BG_RAIL);
                         }
+                        // 选中行采用浅鼠尾草绿底色和森林绿边框。
                         if selected {
-                            r.stroke_round(item.x, item.y, item.w, item.h, 9.0, ACCENT, 1.0);
+                            r.fill_round(item.x, item.y, item.w, item.h, 6.0, SURFACE2);
+                            r.stroke_round(item.x, item.y, item.w, item.h, 6.0, ACCENT, 1.0);
                         }
                         // 播放小三角
                         draw_play(
@@ -339,9 +389,13 @@ impl Toast {
                         let track_h = list_rect.h - 8.0;
                         let thumb_h = (track_h * list_rect.h / content_h).max(20.0);
                         let max_scroll = content_h - list_rect.h;
-                        let t = if max_scroll > 0.0 { p.scroll / max_scroll } else { 0.0 };
+                        let t = if max_scroll > 0.0 {
+                            p.scroll / max_scroll
+                        } else {
+                            0.0
+                        };
                         let thumb_y = track_y + (track_h - thumb_h) * t.clamp(0.0, 1.0);
-                        r.fill_round(track_x, thumb_y, 4.0, thumb_h, 2.0, argb(140, STROKE2));
+                        r.fill_round(track_x, thumb_y, 3.0, thumb_h, 1.5, STROKE2);
                     }
                     r.pop_clip();
                 }
@@ -395,8 +449,16 @@ impl Toast {
         let ratio = (self.remaining_ms as f32 / self.total_ms.max(1) as f32).clamp(0.0, 1.0);
         if ratio > 0.0 {
             let fw = (track.w * ratio).max(2.0);
-            let c1 = if matches!(self.kind, ToastKind::Error { .. }) { DANGER } else { INDIGO };
-            let c2 = if matches!(self.kind, ToastKind::Error { .. }) { argb(200, DANGER) } else { AQUA };
+            let c1 = if matches!(self.kind, ToastKind::Error { .. }) {
+                DANGER
+            } else {
+                INDIGO
+            };
+            let c2 = if matches!(self.kind, ToastKind::Error { .. }) {
+                argb(200, DANGER)
+            } else {
+                AQUA
+            };
             r.fill_round_grad(track.x, track.y, fw, track.h, 1.0, c1, c2, true);
         }
 
@@ -439,7 +501,9 @@ impl Toast {
             self.final_x = x;
             self.final_y = y;
             unsafe {
-                let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(self.hwnd, None::<&HWND>,
+                let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(
+                    self.hwnd,
+                    None::<&HWND>,
                     x,
                     y,
                     0,
@@ -571,7 +635,9 @@ impl WindowHandler for Toast {
                     set_round_region(self.hwnd, w_px, h_px, r_px);
                 }
                 unsafe {
-                    let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(self.hwnd, None::<&HWND>,
+                    let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(
+                        self.hwnd,
+                        None::<&HWND>,
                         x,
                         y,
                         w_px,

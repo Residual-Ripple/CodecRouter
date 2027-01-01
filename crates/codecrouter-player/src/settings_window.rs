@@ -4,8 +4,8 @@
 use crate::app::Shared;
 use crate::gfx::{Align, Renderer, VAlign};
 use crate::theme::*;
-use crate::win::*;
 use crate::widgets::*;
+use crate::win::*;
 use codec_core::codec::{codec_display_name, KNOWN_CODECS};
 use codec_core::scanner;
 use codec_core::settings::{CodecRule, CustomPlayer, InstalledPlayer, PlayerTarget};
@@ -17,11 +17,11 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, GetFocus};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DefWindowProcW, DestroyWindow, SetForegroundWindow, SetWindowPos, ShowWindow,
-    SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_SHOW, WM_CLOSE,
-    WM_COMMAND, WM_CREATE, WM_CTLCOLOREDIT, WM_DESTROY, WM_DPICHANGED, WM_ERASEBKGND,
-    SWP_SHOWWINDOW, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCALCSIZE,
-    WM_NCDESTROY, WM_NCHITTEST, WM_PAINT, WM_SETCURSOR, WM_SIZE,
+    DefWindowProcW, DestroyWindow, SetForegroundWindow, SetWindowPos, ShowWindow, SWP_NOACTIVATE,
+    SWP_NOZORDER, SWP_SHOWWINDOW, SW_HIDE, SW_SHOW, WM_CLOSE, WM_COMMAND, WM_CREATE,
+    WM_CTLCOLOREDIT, WM_DESTROY, WM_DPICHANGED, WM_ERASEBKGND, WM_GETMINMAXINFO, WM_LBUTTONDOWN,
+    WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCALCSIZE, WM_NCDESTROY, WM_NCHITTEST, WM_PAINT,
+    WM_SETCURSOR, WM_SIZE,
 };
 
 const NAV_W: f32 = 176.0;
@@ -181,7 +181,11 @@ impl SettingsWindow {
         players.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
         let custom = players.iter().filter(|p| p.is_custom).count();
         self.scan_status = if custom > 0 {
-            format!("发现 {} 个播放器（含 {} 个手动添加）", players.len(), custom)
+            format!(
+                "发现 {} 个播放器（含 {} 个手动添加）",
+                players.len(),
+                custom
+            )
         } else {
             format!("发现 {} 个播放器", players.len())
         };
@@ -201,7 +205,11 @@ impl SettingsWindow {
         let present = shell::thumb_files_present();
         self.thumb_status = format!(
             "状态：{}{}若封面未刷新，请重启资源管理器或注销后重新登录。",
-            if thumb { "已安装。" } else { "未安装。" },
+            if thumb {
+                "已安装。"
+            } else {
+                "未安装。"
+            },
             if present {
                 ""
             } else {
@@ -307,7 +315,9 @@ impl SettingsWindow {
                         let y_px = ((fy + 3.0) * s).round() as i32;
                         let w_px = ((field.w - 4.0) * s).round() as i32;
                         let h_px = ((field.h - 6.0) * s).round() as i32;
-                        let _ = SetWindowPos(edit, None::<&HWND>,
+                        let _ = SetWindowPos(
+                            edit,
+                            None::<&HWND>,
                             x_px,
                             y_px,
                             w_px,
@@ -434,7 +444,7 @@ impl SettingsWindow {
             r.fill_round(close_r.x, close_r.y, close_r.w, close_r.h, 8.0, CLOSE_HOVER);
         }
         let (ccx, ccy) = (close_r.cx(), close_r.cy());
-        let cfg = if close_hover { 0xFFFFFFFF } else { DIM };
+        let cfg = if close_hover { DANGER } else { DIM };
         r.line(ccx - 4.5, ccy - 4.5, ccx + 4.5, ccy + 4.5, cfg, 1.5);
         r.line(ccx - 4.5, ccy + 4.5, ccx + 4.5, ccy - 4.5, cfg, 1.5);
         hits.push((SHit::Close, close_r));
@@ -444,7 +454,12 @@ impl SettingsWindow {
         let cw = content_w(w);
         let view_top = TITLEBAR_H;
         let view_bottom = h - BOTTOM_H;
-        r.push_clip(NAV_W, view_top, w - NAV_W, (view_bottom - view_top).max(1.0));
+        r.push_clip(
+            NAV_W,
+            view_top,
+            w - NAV_W,
+            (view_bottom - view_top).max(1.0),
+        );
 
         match self.page {
             0 => self.draw_rules_page(&mut r, &mut hits, x0, cw, w, view_top, view_bottom),
@@ -455,12 +470,18 @@ impl SettingsWindow {
 
         // 滚动条
         if max_scroll > 0.0 {
-            let track = Rect::new(w - 14.0, view_top + 12.0, 6.0, (view_bottom - view_top - 24.0).max(20.0));
+            let track = Rect::new(
+                w - 14.0,
+                view_top + 12.0,
+                6.0,
+                (view_bottom - view_top - 24.0).max(20.0),
+            );
             r.fill_round(track.x, track.y, track.w, track.h, 3.0, argb(30, TEXT));
             let view_h = view_bottom - view_top;
             let ch = view_h + max_scroll;
             let thumb_h = (track.h * view_h / ch).max(28.0);
-            let thumb_y = track.y + (track.h - thumb_h) * (self.scroll / max_scroll).clamp(0.0, 1.0);
+            let thumb_y =
+                track.y + (track.h - thumb_h) * (self.scroll / max_scroll).clamp(0.0, 1.0);
             r.fill_round(track.x, thumb_y, track.w, thumb_h, 3.0, argb(130, STROKE2));
         }
 
@@ -493,7 +514,8 @@ impl SettingsWindow {
 
         self.hit = hits;
         // 窗口外沿发丝边框（Win11 圆角 / Win10 直角）
-        let maximized = unsafe { windows::Win32::UI::WindowsAndMessaging::IsZoomed(self.hwnd).as_bool() };
+        let maximized =
+            unsafe { windows::Win32::UI::WindowsAndMessaging::IsZoomed(self.hwnd).as_bool() };
         if !maximized {
             let radius = if self.rounded { 8.0 } else { 0.0 };
             r.window_border(w, h, radius, WINDOW_BORDER);
@@ -572,18 +594,25 @@ impl SettingsWindow {
                 // 已装播放器下拉
                 let p_rect = g.installed_dd.offset(ix, y);
                 let p_hover = self.hover == Some(SHit::InstalledDrop(i));
-                let p_label = if row.installed_index > 0 && row.installed_index <= self.players.len() {
-                    self.players[row.installed_index - 1].name.clone()
-                } else {
-                    "选择播放器…".to_string()
-                };
+                let p_label =
+                    if row.installed_index > 0 && row.installed_index <= self.players.len() {
+                        self.players[row.installed_index - 1].name.clone()
+                    } else {
+                        "选择播放器…".to_string()
+                    };
                 draw_dropdown(r, p_rect, &p_label, p_hover, 11.5);
                 hits.push((SHit::InstalledDrop(i), p_rect));
                 // 浏览按钮
                 let b_rect = g.browse.offset(ix, y);
                 let b_hover = self.hover == Some(SHit::Browse(i));
                 let b_pressed = self.pressed == Some(SHit::Browse(i)) && b_hover;
-                flat_button(r, b_rect, "浏览…", 11.5, btn_state(b_hover, b_pressed, true));
+                flat_button(
+                    r,
+                    b_rect,
+                    "浏览…",
+                    11.5,
+                    btn_state(b_hover, b_pressed, true),
+                );
                 hits.push((SHit::Browse(i), b_rect));
                 // 路径输入框外框
                 let e_rect = g.exe.offset(ix, y);
@@ -667,10 +696,22 @@ impl SettingsWindow {
         let rescan_r = Rect::new(add_r.x - 10.0 - 88.0, add_r.y, 88.0, 32.0);
         let add_hover = self.hover == Some(SHit::AddPlayer);
         let add_pressed = self.pressed == Some(SHit::AddPlayer) && add_hover;
-        accent_button(r, add_r, "添加播放器", 12.0, btn_state(add_hover, add_pressed, true));
+        accent_button(
+            r,
+            add_r,
+            "添加播放器",
+            12.0,
+            btn_state(add_hover, add_pressed, true),
+        );
         let rescan_hover = self.hover == Some(SHit::Rescan);
         let rescan_pressed = self.pressed == Some(SHit::Rescan) && rescan_hover;
-        flat_button(r, rescan_r, "重新扫描", 12.0, btn_state(rescan_hover, rescan_pressed, true));
+        flat_button(
+            r,
+            rescan_r,
+            "重新扫描",
+            12.0,
+            btn_state(rescan_hover, rescan_pressed, true),
+        );
         hits.push((SHit::AddPlayer, add_r));
         hits.push((SHit::Rescan, rescan_r));
 
@@ -755,8 +796,19 @@ impl SettingsWindow {
                 let track_y = list_top + 2.0;
                 let track_h = view_h - 4.0;
                 let thumb_h = (track_h * view_h / content_h).max(24.0);
-                let t = if max_list_scroll > 0.0 { lscroll / max_list_scroll } else { 0.0 };
-                r.fill_round(track_x, track_y + (track_h - thumb_h) * t, 4.0, thumb_h, 2.0, argb(130, STROKE2));
+                let t = if max_list_scroll > 0.0 {
+                    lscroll / max_list_scroll
+                } else {
+                    0.0
+                };
+                r.fill_round(
+                    track_x,
+                    track_y + (track_h - thumb_h) * t,
+                    4.0,
+                    thumb_h,
+                    2.0,
+                    argb(130, STROKE2),
+                );
             }
         }
         let hint_y = card_y + list_h + 12.0;
@@ -822,10 +874,22 @@ impl SettingsWindow {
         let unreg_r = Rect::new(reg_r.right() + 10.0, reg_r.y, 92.0, 34.0);
         let reg_hover = self.hover == Some(SHit::RegisterDefault);
         let reg_pressed = self.pressed == Some(SHit::RegisterDefault) && reg_hover;
-        accent_button(r, reg_r, "注册并设为默认…", 12.0, btn_state(reg_hover, reg_pressed, self.reg_enabled));
+        accent_button(
+            r,
+            reg_r,
+            "注册并设为默认…",
+            12.0,
+            btn_state(reg_hover, reg_pressed, self.reg_enabled),
+        );
         let unreg_hover = self.hover == Some(SHit::UnregisterDefault);
         let unreg_pressed = self.pressed == Some(SHit::UnregisterDefault) && unreg_hover;
-        flat_button(r, unreg_r, "取消注册", 12.0, btn_state(unreg_hover, unreg_pressed, self.unreg_enabled));
+        flat_button(
+            r,
+            unreg_r,
+            "取消注册",
+            12.0,
+            btn_state(unreg_hover, unreg_pressed, self.unreg_enabled),
+        );
         hits.push((SHit::RegisterDefault, reg_r));
         if self.unreg_enabled {
             hits.push((SHit::UnregisterDefault, unreg_r));
@@ -853,7 +917,7 @@ impl SettingsWindow {
         );
         r.text(
             Rect::new(x0 + 20.0, y + 42.0, cw - 40.0, 56.0),
-            "安装缩略图扩展后，资源管理器中视频文件优先显示内嵌封面（MP4 covr / MKV cover 附件）；无封面时自动委托系统原处理器抽取视频帧。安装 / 卸载均只写当前用户注册表，无需管理员。",
+            "安装缩略图扩展后，资源管理器中视频优先显示内嵌封面（MP4 covr / MKV 附件）；无封面时用系统解码器抽取首帧，仍不可用则显示带编码标识的占位卡片。安装 / 卸载均只写当前用户注册表，无需管理员。",
             11.5,
             W_REGULAR,
             DIM,
@@ -866,10 +930,22 @@ impl SettingsWindow {
         let unins_r = Rect::new(ins_r.right() + 10.0, ins_r.y, 92.0, 34.0);
         let ins_hover = self.hover == Some(SHit::InstallThumb);
         let ins_pressed = self.pressed == Some(SHit::InstallThumb) && ins_hover;
-        accent_button(r, ins_r, "安装封面扩展", 12.0, btn_state(ins_hover, ins_pressed, self.install_thumb_enabled));
+        accent_button(
+            r,
+            ins_r,
+            "安装封面扩展",
+            12.0,
+            btn_state(ins_hover, ins_pressed, self.install_thumb_enabled),
+        );
         let unins_hover = self.hover == Some(SHit::UninstallThumb);
         let unins_pressed = self.pressed == Some(SHit::UninstallThumb) && unins_hover;
-        flat_button(r, unins_r, "卸载扩展", 12.0, btn_state(unins_hover, unins_pressed, self.uninstall_thumb_enabled));
+        flat_button(
+            r,
+            unins_r,
+            "卸载扩展",
+            12.0,
+            btn_state(unins_hover, unins_pressed, self.uninstall_thumb_enabled),
+        );
         if self.install_thumb_enabled {
             hits.push((SHit::InstallThumb, ins_r));
         }
@@ -951,7 +1027,11 @@ impl SettingsWindow {
         let Some(g) = geoms.get(row_index) else {
             return;
         };
-        let field = if installed { g.installed_dd } else { g.target_dd };
+        let field = if installed {
+            g.installed_dd
+        } else {
+            g.target_dd
+        };
         let ix = content_x0() + 18.0;
         let row_y = 122.0 + 14.0 + g.y - self.scroll;
         let client_rect = field.offset(ix, row_y);
@@ -1059,10 +1139,9 @@ impl SettingsWindow {
                 }
             }
             SHit::AddPlayer => {
-                if let Some(exe) = pick_exe_file(
-                    self.hwnd,
-                    "选择播放器主程序（绿色版请直接定位到解压目录）",
-                ) {
+                if let Some(exe) =
+                    pick_exe_file(self.hwnd, "选择播放器主程序（绿色版请直接定位到解压目录）")
+                {
                     let default_name = stem(&exe);
                     let Some(name) = prompt_text(
                         &self.shared,
@@ -1163,7 +1242,7 @@ impl SettingsWindow {
                         unsafe {
                             msg_info(
                                 self.hwnd,
-                                "缩略图扩展已安装。资源管理器将优先显示视频内嵌封面，无封面时由系统抽取视频帧。\n\n若图标没有立即变化，请重启资源管理器（任务管理器 → Windows 资源管理器 → 重新启动）。",
+                                "缩略图扩展已安装。资源管理器会优先显示内嵌封面，其次抽取视频首帧，无法解码时显示编码占位卡片。\n\n若图标没有立即变化，请重启资源管理器（任务管理器 → Windows 资源管理器 → 重新启动）。",
                                 "安装成功",
                             );
                         }
@@ -1407,7 +1486,9 @@ impl WindowHandler for SettingsWindow {
                 if !rect.is_null() {
                     unsafe {
                         let rc = *rect;
-                        let _ = SetWindowPos(self.hwnd, None::<&HWND>,
+                        let _ = SetWindowPos(
+                            self.hwnd,
+                            None::<&HWND>,
                             rc.left,
                             rc.top,
                             rc.right - rc.left,
@@ -1524,7 +1605,8 @@ impl WindowHandler for SettingsWindow {
                         let view_h = (self.last_h - TITLEBAR_H - BOTTOM_H - 150.0).max(100.0);
                         let content_h = self.players.len() as f32 * 52.0;
                         let max_s = (content_h - view_h).max(0.0);
-                        self.list_scroll = (self.list_scroll - delta as f32 / 120.0 * 52.0).clamp(0.0, max_s);
+                        self.list_scroll =
+                            (self.list_scroll - delta as f32 / 120.0 * 52.0).clamp(0.0, max_s);
                     }
                     _ => {
                         let max_s = self.max_scroll();
@@ -1592,7 +1674,15 @@ pub fn show(shared: &Shared) {
             let _ = windows::Win32::UI::WindowsAndMessaging::GetWindowRect(main, &mut rc);
             let x = rc.left + ((rc.right - rc.left) - w_px) / 2;
             let y = rc.top + ((rc.bottom - rc.top) - h_px) / 2;
-            let _ = SetWindowPos(hwnd, None::<&HWND>, x, y, w_px, h_px, SWP_NOZORDER | SWP_NOACTIVATE);
+            let _ = SetWindowPos(
+                hwnd,
+                None::<&HWND>,
+                x,
+                y,
+                w_px,
+                h_px,
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            );
         } else {
             center_on_screen(hwnd, w_px, h_px);
         }

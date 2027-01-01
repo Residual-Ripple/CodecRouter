@@ -21,7 +21,11 @@ fn find_tool(names: &[&str]) -> Option<PathBuf> {
 
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
-    let ico = manifest.join("..").join("..").join("assets").join("app.ico");
+    let ico = manifest
+        .join("..")
+        .join("..")
+        .join("assets")
+        .join("app.ico");
     println!("cargo:rerun-if-changed={}", ico.display());
     if !ico.is_file() {
         println!("cargo:warning=缺少 assets/app.ico，跳过图标资源嵌入");
@@ -40,7 +44,9 @@ fn main() {
         .map(|v| v == "gnu")
         .unwrap_or(false);
     if target_is_gnu {
-        let Some(windres) = find_tool(&["x86_64-w64-mingw32-windres.exe", "windres.exe", "windres"]) else {
+        let Some(windres) =
+            find_tool(&["x86_64-w64-mingw32-windres.exe", "windres.exe", "windres"])
+        else {
             println!("cargo:warning=未找到 windres，跳过图标资源嵌入");
             return;
         };
@@ -63,7 +69,12 @@ fn main() {
             println!("cargo:warning=未找到 rc.exe，跳过图标资源嵌入");
             return;
         };
-        let status = Command::new(rc_exe).arg("/nologo").arg("/fo").arg(&res).arg(&rc).status();
+        let status = Command::new(rc_exe)
+            .arg("/nologo")
+            .arg("/fo")
+            .arg(&res)
+            .arg(&rc)
+            .status();
         match status {
             Ok(s) if s.success() => {
                 println!("cargo:rustc-link-arg={}", res.display());

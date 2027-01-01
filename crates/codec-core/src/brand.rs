@@ -1,12 +1,12 @@
-//! 品牌图标「Prism Ring」：靛蓝→青色渐变圆角方块 + 白色圆环与播放三角。
+//! 品牌图标「Prism Ring」：森林绿渐变圆角方块 + 白色圆环与播放三角。
 //! 用有符号距离场（SDF）逐像素解析抗锯齿，任意尺寸都平滑清晰；同时输出 ICO / RT_ICON 数据。
 
-/// 图标主色（与界面主题一致）：靛蓝、青色。
-const INDIGO: (f32, f32, f32) = (0x6C as f32, 0x8C as f32, 0xFF as f32);
-const AQUA: (f32, f32, f32) = (0x3F as f32, 0xD6 as f32, 0xC0 as f32);
+/// 图标主色（与亮色主题一致）：森林绿 → 鼠尾草绿。
+const INDIGO: (f32, f32, f32) = (0x52 as f32, 0x7A as f32, 0x43 as f32);
+const AQUA: (f32, f32, f32) = (0x6F as f32, 0x96 as f32, 0x5C as f32);
 const WHITE: (f32, f32, f32) = (255.0, 255.0, 255.0);
 const GLYPH_TINT: (f32, f32, f32) = (226.0, 250.0, 250.0);
-const SHADOW: (f32, f32, f32) = (10.0, 14.0, 26.0);
+const SHADOW: (f32, f32, f32) = (16.0, 20.0, 14.0);
 
 fn clamp01(v: f32) -> f32 {
     if v < 0.0 {
@@ -193,7 +193,11 @@ mod tests {
         assert!(opaque > 32 * 32 / 3, "图标主体应不透明，实际 {}", opaque);
         // 中心（播放三角内）应为接近白色
         let c = px[(16 * 32 + 16) * 4..][..3].to_vec();
-        assert!(c[0] > 200 && c[1] > 200 && c[2] > 200, "中心应为白色三角: {:?}", c);
+        assert!(
+            c[0] > 200 && c[1] > 200 && c[2] > 200,
+            "中心应为白色三角: {:?}",
+            c
+        );
     }
 
     #[test]
@@ -201,9 +205,18 @@ mod tests {
         let ico = ico_file(&[16, 32, 48]);
         assert_eq!(&ico[..4], &[0, 0, 1, 0]);
         assert_eq!(u16::from_le_bytes([ico[4], 0]), 3);
-        let first_off = u32::from_le_bytes([ico[6 + 12], ico[6 + 13], ico[6 + 14], ico[6 + 15]]) as usize;
+        let first_off =
+            u32::from_le_bytes([ico[6 + 12], ico[6 + 13], ico[6 + 14], ico[6 + 15]]) as usize;
         // 第一张图从偏移处开始，且是 40 字节的 BITMAPINFOHEADER
-        assert_eq!(u32::from_le_bytes([ico[first_off], ico[first_off + 1], ico[first_off + 2], ico[first_off + 3]]), 40);
+        assert_eq!(
+            u32::from_le_bytes([
+                ico[first_off],
+                ico[first_off + 1],
+                ico[first_off + 2],
+                ico[first_off + 3]
+            ]),
+            40
+        );
         // 每张图偏移递增、长度合法
         let mut total = 0u32;
         for i in 0..3 {

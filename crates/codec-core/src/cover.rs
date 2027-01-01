@@ -74,7 +74,8 @@ fn looks_like_image(b: &[u8]) -> bool {
     let bmp = &b[..2] == b"BM";
     let gif = &b[..6] == b"GIF87a" || &b[..6] == b"GIF89a";
     let webp = &b[..4] == b"RIFF" && &b[8..12] == b"WEBP";
-    let avif = &b[4..8] == b"ftyp" && (&b[8..12] == b"avif" || &b[8..12] == b"avis" || &b[8..12] == b"heic");
+    let avif = &b[4..8] == b"ftyp"
+        && (&b[8..12] == b"avif" || &b[8..12] == b"avis" || &b[8..12] == b"heic");
     let tiff = &b[..4] == b"II*\0" || &b[..4] == b"MM\0*";
     jpeg || png || bmp || gif || webp || avif || tiff
 }
@@ -391,8 +392,7 @@ pub fn extract_cover_from<R: Read + Seek>(mut src: R, len: u64, ext_hint: &str) 
     let is_mp4 = &head[4..8] == b"ftyp"
         || &head[4..8] == b"moov"
         || matches!(ext.as_str(), ".mp4" | ".m4v" | ".mov" | ".3gp");
-    let is_ebml = &head[..4] == b"\x1A\x45\xDF\xA3"
-        || matches!(ext.as_str(), ".mkv" | ".webm");
+    let is_ebml = &head[..4] == b"\x1A\x45\xDF\xA3" || matches!(ext.as_str(), ".mkv" | ".webm");
     if is_mp4 {
         let mut out = Vec::new();
         if r.seek(0) && walk_mp4(&mut r, len, 0, &mut out) && !out.is_empty() {
@@ -571,7 +571,10 @@ mod tests {
             ebml_elem(&[0x46, 0x5C], PNG),
         ]
         .concat();
-        let f = TempFile::new("a.mkv", &mkv_bytes(&ebml_elem(&[0x61, 0xA7], &attached), false));
+        let f = TempFile::new(
+            "a.mkv",
+            &mkv_bytes(&ebml_elem(&[0x61, 0xA7], &attached), false),
+        );
         assert_eq!(extract_cover(f.path()).as_deref(), Some(&PNG[..]));
 
         // 非封面附件（字体等）应被忽略
@@ -581,7 +584,10 @@ mod tests {
             ebml_elem(&[0x46, 0x5C], b"FONTDATA"),
         ]
         .concat();
-        let f = TempFile::new("b.mkv", &mkv_bytes(&ebml_elem(&[0x61, 0xA7], &other), false));
+        let f = TempFile::new(
+            "b.mkv",
+            &mkv_bytes(&ebml_elem(&[0x61, 0xA7], &other), false),
+        );
         assert!(extract_cover(f.path()).is_none());
     }
 

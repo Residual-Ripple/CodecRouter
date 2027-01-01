@@ -4,11 +4,11 @@
 use std::ffi::c_void;
 use windows::core::PCWSTR;
 use windows::Win32::Media::MediaFoundation::{
-    IMFAttributes, IMFMediaBuffer, IMFMediaType, IMFSample, IMFSourceReader, MFStartup,
-    MFCreateAttributes, MFCreateMediaType, MFCreateSourceReaderFromURL, MFMediaType_Video,
+    IMFAttributes, IMFMediaBuffer, IMFMediaType, IMFSample, IMFSourceReader, MFCreateAttributes,
+    MFCreateMediaType, MFCreateSourceReaderFromURL, MFMediaType_Video, MFStartup,
     MFVideoFormat_NV12, MF_MT_DEFAULT_STRIDE, MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE, MF_MT_SUBTYPE,
     MF_SOURCE_READERF_ENDOFSTREAM, MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING,
-    MF_SOURCE_READER_FIRST_VIDEO_STREAM, MF_VERSION, MF_SOURCE_READER_FLAG,
+    MF_SOURCE_READER_FIRST_VIDEO_STREAM, MF_SOURCE_READER_FLAG, MF_VERSION,
 };
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 
@@ -37,16 +37,18 @@ fn main() {
         }
         let attrs = attrs.unwrap();
         let _ = attrs.SetUINT32(&MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, 1);
-        let reader: IMFSourceReader =
-            match MFCreateSourceReaderFromURL(PCWSTR(w.as_ptr()), &attrs) {
-                Ok(r) => r,
-                Err(e) => {
-                    eprintln!("打开失败: {:?}", e);
-                    std::process::exit(1);
-                }
-            };
+        let reader: IMFSourceReader = match MFCreateSourceReaderFromURL(PCWSTR(w.as_ptr()), &attrs)
+        {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("打开失败: {:?}", e);
+                std::process::exit(1);
+            }
+        };
         // 先看原生类型
-        if let Ok(native) = reader.GetNativeMediaType(MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32, 0) {
+        if let Ok(native) =
+            reader.GetNativeMediaType(MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32, 0)
+        {
             let sub = native.GetGUID(&MF_MT_SUBTYPE).unwrap_or_default();
             let fs0 = native.GetUINT64(&MF_MT_FRAME_SIZE).unwrap_or(0);
             println!("原生类型: {:?} {}x{}", sub, fs0 >> 32, fs0 & 0xFFFF_FFFF);
@@ -55,11 +57,9 @@ fn main() {
         let mt: IMFMediaType = MFCreateMediaType().unwrap();
         mt.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video).unwrap();
         mt.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_NV12).unwrap();
-        if let Err(e) = reader.SetCurrentMediaType(
-            MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32,
-            None,
-            &mt,
-        ) {
+        if let Err(e) =
+            reader.SetCurrentMediaType(MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32, None, &mt)
+        {
             eprintln!("SetCurrentMediaType(NV12) 失败: {:?}", e);
             std::process::exit(1);
         }
@@ -150,7 +150,8 @@ fn variance(data: &[u8], w: u32, h: u32, stride: i32) -> f64 {
             if i + 2 >= data.len() {
                 continue;
             }
-            let l = 0.299 * data[i + 2] as f64 + 0.587 * data[i + 1] as f64 + 0.114 * data[i] as f64;
+            let l =
+                0.299 * data[i + 2] as f64 + 0.587 * data[i + 1] as f64 + 0.114 * data[i] as f64;
             sum += l;
             sum2 += l * l;
             n += 1.0;

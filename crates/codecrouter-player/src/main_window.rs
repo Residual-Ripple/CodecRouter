@@ -3,8 +3,8 @@
 use crate::app::{open_file_dialog_and_route, route_file, show_settings, Shared};
 use crate::gfx::{Align, Renderer, VAlign};
 use crate::theme::*;
-use crate::win::*;
 use crate::widgets::*;
+use crate::win::*;
 use codec_core::probe::ProbeResult;
 use codec_core::settings::{CodecRule, PlayerTarget};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
@@ -14,10 +14,10 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows::Win32::UI::Shell::{DragAcceptFiles, HDROP};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DefWindowProcW, IsZoomed, ShowWindow, SW_SHOWNORMAL, WM_CLOSE,
-    WM_CREATE, WM_DESTROY, WM_DPICHANGED, WM_DROPFILES, WM_ERASEBKGND, WM_GETMINMAXINFO,
-    WM_KEYDOWN, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE,
-    WM_NCDESTROY, WM_NCHITTEST, WM_PAINT, WM_SETCURSOR, WM_SHOWWINDOW, WM_SIZE,
+    DefWindowProcW, IsZoomed, ShowWindow, SW_SHOWNORMAL, WM_CLOSE, WM_CREATE, WM_DESTROY,
+    WM_DPICHANGED, WM_DROPFILES, WM_ERASEBKGND, WM_GETMINMAXINFO, WM_KEYDOWN, WM_LBUTTONDBLCLK,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCDESTROY, WM_NCHITTEST,
+    WM_PAINT, WM_SETCURSOR, WM_SHOWWINDOW, WM_SIZE,
 };
 
 const RAIL_W: f32 = 68.0;
@@ -223,18 +223,60 @@ impl MainWindow {
         // 导航：首页（打开）
         let home_active = true;
         if home_active {
-            r.fill_round(l.rail_home.x, l.rail_home.y, l.rail_home.w, l.rail_home.h, 12.0, SURFACE2);
-            r.fill_round_grad(2.0, l.rail_home.y + 12.0, 3.0, 16.0, 1.5, INDIGO, AQUA, false);
+            r.fill_round(
+                l.rail_home.x,
+                l.rail_home.y,
+                l.rail_home.w,
+                l.rail_home.h,
+                12.0,
+                SURFACE2,
+            );
+            r.fill_round_grad(
+                2.0,
+                l.rail_home.y + 12.0,
+                3.0,
+                16.0,
+                1.5,
+                INDIGO,
+                AQUA,
+                false,
+            );
         } else if self.hover == Some(Hit::RailHome) {
-            r.fill_round(l.rail_home.x, l.rail_home.y, l.rail_home.w, l.rail_home.h, 12.0, SURFACE);
+            r.fill_round(
+                l.rail_home.x,
+                l.rail_home.y,
+                l.rail_home.w,
+                l.rail_home.h,
+                12.0,
+                SURFACE,
+            );
         }
-        draw_home_icon(r, l.rail_home.cx(), l.rail_home.cy(), 11.0, if home_active { TEXT } else { DIM });
+        draw_home_icon(
+            r,
+            l.rail_home.cx(),
+            l.rail_home.cy(),
+            11.0,
+            if home_active { TEXT } else { DIM },
+        );
         // 导航：设置
         let hover_set = self.hover == Some(Hit::RailSettings);
         if hover_set {
-            r.fill_round(l.rail_settings.x, l.rail_settings.y, l.rail_settings.w, l.rail_settings.h, 12.0, SURFACE);
+            r.fill_round(
+                l.rail_settings.x,
+                l.rail_settings.y,
+                l.rail_settings.w,
+                l.rail_settings.h,
+                12.0,
+                SURFACE,
+            );
         }
-        draw_sliders(r, l.rail_settings.cx(), l.rail_settings.cy(), 18.0, if hover_set { TEXT } else { DIM });
+        draw_sliders(
+            r,
+            l.rail_settings.cx(),
+            l.rail_settings.cy(),
+            18.0,
+            if hover_set { TEXT } else { DIM },
+        );
 
         // ---------- 标题栏 ----------
         r.fill_rect(RAIL_W, 0.0, l.w - RAIL_W, TITLEBAR_H, BG);
@@ -275,7 +317,16 @@ impl MainWindow {
             if bg != 0 {
                 r.fill_round(rect.x, rect.y, rect.w, rect.h, 8.0, bg);
             }
-            let fg = if hover { 0xFFFFFFFF } else { DIM };
+            // 关闭按钮悬停用警示红，其余用正文色（亮色主题下白字不可见）
+            let fg = if hover {
+                if glyph == 2 {
+                    DANGER
+                } else {
+                    TEXT
+                }
+            } else {
+                DIM
+            };
             let cx = rect.cx();
             let cy = rect.cy();
             match glyph {
@@ -322,9 +373,20 @@ impl MainWindow {
             btn_state(open_hover, open_pressed, true),
         );
         // 主按钮上的文件夹图标 + 文字
-        draw_folder_icon(r, l.btn_open.x + 24.0, l.btn_open.cy() - 0.5, 13.0, ON_ACCENT);
+        draw_folder_icon(
+            r,
+            l.btn_open.x + 24.0,
+            l.btn_open.cy() - 0.5,
+            13.0,
+            ON_ACCENT,
+        );
         r.text(
-            Rect::new(l.btn_open.x + 36.0, l.btn_open.y, l.btn_open.w - 44.0, l.btn_open.h),
+            Rect::new(
+                l.btn_open.x + 36.0,
+                l.btn_open.y,
+                l.btn_open.w - 44.0,
+                l.btn_open.h,
+            ),
             "打开视频",
             12.5,
             W_SEMIBOLD,
@@ -336,7 +398,13 @@ impl MainWindow {
         );
         let set_hover = self.hover == Some(Hit::Settings);
         let set_pressed = self.pressed == Some(Hit::Settings) && set_hover;
-        flat_button(r, l.btn_settings, "设置", 12.5, btn_state(set_hover, set_pressed, true));
+        flat_button(
+            r,
+            l.btn_settings,
+            "设置",
+            12.5,
+            btn_state(set_hover, set_pressed, true),
+        );
         // 状态胶囊
         let (dot_color, pill_text) = if self.status.is_empty() {
             (OK, "常驻后台 · 已就绪".to_string())
@@ -356,14 +424,18 @@ impl MainWindow {
             &pill_text,
             11.5,
             W_REGULAR,
-            if self.status_err { argb(230, DANGER) } else { DIM },
+            if self.status_err {
+                argb(230, DANGER)
+            } else {
+                DIM
+            },
             Align::Left,
         );
 
         // ---------- Hero 卡片 ----------
         let hero = l.hero;
         if self.drag_over {
-            r.fill_round(hero.x, hero.y, hero.w, hero.h, 18.0, argb(255, 0x172036));
+            r.fill_round(hero.x, hero.y, hero.w, hero.h, 18.0, SURFACE2);
             r.stroke_round_grad(hero.x, hero.y, hero.w, hero.h, 18.0, INDIGO, AQUA, 2.0);
         } else {
             draw_hero_card(r, hero);
@@ -575,7 +647,13 @@ impl MainWindow {
         let replay_hover = self.hover == Some(Hit::Replay);
         let replay_pressed = self.pressed == Some(Hit::Replay) && replay_hover;
         let br = Rect::new(hero.x + 24.0, hero.bottom() - 16.0 - 34.0, 112.0, 34.0);
-        accent_button(r, br, "", 12.5, btn_state(replay_hover, replay_pressed, true));
+        accent_button(
+            r,
+            br,
+            "",
+            12.5,
+            btn_state(replay_hover, replay_pressed, true),
+        );
         draw_play(r, br.x + 22.0, br.cy(), 10.0, ON_ACCENT);
         r.text(
             Rect::new(br.x + 34.0, br.y, br.w - 42.0, br.h),
@@ -626,7 +704,11 @@ impl MainWindow {
                     };
                     let text = format!(
                         "文件：{}\n容器：{}\n编码：{}\n识别依据：{}\n\n路由规则：{}",
-                        cur.path, cur.probe.container, cur.probe.codec_display, cur.probe.detail, rule_text
+                        cur.path,
+                        cur.probe.container,
+                        cur.probe.codec_display,
+                        cur.probe.detail,
+                        rule_text
                     );
                     unsafe {
                         msg_info(self.hwnd, &text, "识别详情");
@@ -691,7 +773,8 @@ impl WindowHandler for MainWindow {
                 unsafe {
                     use windows::Win32::UI::WindowsAndMessaging::{SendMessageW, WM_SETICON};
                     let _ = SendMessageW(self.hwnd, WM_SETICON, WPARAM(1), LPARAM(big.0 as isize));
-                    let _ = SendMessageW(self.hwnd, WM_SETICON, WPARAM(0), LPARAM(small.0 as isize));
+                    let _ =
+                        SendMessageW(self.hwnd, WM_SETICON, WPARAM(0), LPARAM(small.0 as isize));
                 }
                 LRESULT(0)
             }
@@ -707,7 +790,9 @@ impl WindowHandler for MainWindow {
                 if !rect.is_null() {
                     unsafe {
                         let rc = *rect;
-                        let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(self.hwnd, None::<&HWND>,
+                        let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(
+                            self.hwnd,
+                            None::<&HWND>,
                             rc.left,
                             rc.top,
                             rc.right - rc.left,

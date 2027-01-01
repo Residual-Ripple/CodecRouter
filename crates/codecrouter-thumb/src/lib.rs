@@ -12,30 +12,30 @@ mod bitmap;
 mod frame;
 mod render;
 
+use bitmap::hbitmap_from_bgra;
 use codec_core::codec::THUMB_CLSID;
 use codec_core::cover;
-use bitmap::hbitmap_from_bgra;
 use std::ffi::c_void;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::Mutex;
-use windows::core::{implement, GUID, HRESULT, Interface, IUnknown, PCWSTR, Result as WinResult};
+use windows::core::{implement, IUnknown, Interface, Result as WinResult, GUID, HRESULT, PCWSTR};
 use windows::Win32::Foundation::{
     BOOL, CLASS_E_CLASSNOTAVAILABLE, CLASS_E_NOAGGREGATION, E_FAIL, E_INVALIDARG, E_POINTER,
     HMODULE, S_FALSE, S_OK,
 };
 use windows::Win32::Graphics::Gdi::HBITMAP;
 use windows::Win32::Graphics::Imaging::{
-    IWICImagingFactory, IWICPalette, CLSID_WICImagingFactory, GUID_WICPixelFormat32bppPBGRA,
+    CLSID_WICImagingFactory, GUID_WICPixelFormat32bppPBGRA, IWICImagingFactory, IWICPalette,
     WICBitmapDitherTypeNone, WICBitmapInterpolationModeFant,
     WICBitmapInterpolationModeHighQualityCubic, WICBitmapPaletteTypeCustom,
     WICDecodeMetadataCacheOnDemand,
 };
 use windows::Win32::System::Com::{
     CoCreateInstance, CoTaskMemFree, IClassFactory, IClassFactory_Impl, IStream,
-    CLSCTX_INPROC_SERVER, STATFLAG_DEFAULT, STATSTG, STGM_READ, STGM_SHARE_DENY_WRITE, STREAM_SEEK_CUR,
-    STREAM_SEEK_END, STREAM_SEEK_SET,
+    CLSCTX_INPROC_SERVER, STATFLAG_DEFAULT, STATSTG, STGM_READ, STGM_SHARE_DENY_WRITE,
+    STREAM_SEEK_CUR, STREAM_SEEK_END, STREAM_SEEK_SET,
 };
 use windows::Win32::System::LibraryLoader::{
     GetModuleFileNameW, GetModuleHandleExW, GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
@@ -86,7 +86,10 @@ fn guid_from_str(s: &str) -> Option<GUID> {
     for i in 0..6 {
         d4[2 + i] = u8::from_str_radix(&parts[4][i * 2..i * 2 + 2], 16).ok()?;
     }
-    let v: u128 = ((d1 as u128) << 96) | ((d2 as u128) << 80) | ((d3 as u128) << 64) | u64::from_be_bytes(d4) as u128;
+    let v: u128 = ((d1 as u128) << 96)
+        | ((d2 as u128) << 80)
+        | ((d3 as u128) << 64)
+        | u64::from_be_bytes(d4) as u128;
     Some(GUID::from_u128(v))
 }
 
@@ -116,11 +119,17 @@ impl Read for StreamIo {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
         let mut got = 0u32;
         let hr = unsafe {
-            self.stream
-                .Read(buf.as_mut_ptr() as *mut c_void, buf.len() as u32, Some(&mut got))
+            self.stream.Read(
+                buf.as_mut_ptr() as *mut c_void,
+                buf.len() as u32,
+                Some(&mut got),
+            )
         };
         if hr.is_err() {
-            return Err(std::io::Error::new(std::io::ErrorKind::Other, "IStream::Read 失败"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::Other,
+                "IStream::Read 失败",
+            ));
         }
         Ok(got as usize)
     }
@@ -137,7 +146,9 @@ impl Seek for StreamIo {
         unsafe {
             self.stream
                 .Seek(offset, origin, Some(&mut newpos))
-                .map_err(|_| std::io::Error::new(std::io::ErrorKind::Other, "IStream::Seek 失败"))?;
+                .map_err(|_| {
+                    std::io::Error::new(std::io::ErrorKind::Other, "IStream::Seek 失败")
+                })?;
         }
         Ok(newpos)
     }
@@ -300,11 +311,9 @@ impl IThumbnailProvider_Impl for ThumbProvider_Impl {
                 .extension()
                 .map(|e| e.to_string_lossy().to_ascii_uppercase())
                 .unwrap_or_default();
-            if let Some(bmp) = render::placeholder_bitmap(
-                render::codec_short(&codec),
-                &container,
-                cx,
-            ) {
+            if let Some(bmp) =
+                render::placeholder_bitmap(render::codec_short(&codec), &container, cx)
+            {
                 unsafe {
                     *phbmp = bmp;
                     *pdwalpha = WTSAT_ARGB;
@@ -406,7 +415,10 @@ unsafe fn decode_to_hbitmap(data: &[u8], cx: u32) -> Option<HBITMAP> {
         .ok()?;
 
     let mut pixels = vec![0u8; (tw as usize) * (th as usize) * 4];
-    if converter.CopyPixels(std::ptr::null(), tw * 4, &mut pixels).is_err() {
+    if converter
+        .CopyPixels(std::ptr::null(), tw * 4, &mut pixels)
+        .is_err()
+    {
         return None;
     }
     hbitmap_from_bgra(tw, th, &pixels)
