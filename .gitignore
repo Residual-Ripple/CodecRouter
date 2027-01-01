@@ -2,7 +2,6 @@
 /target/
 /.tools/
 /.workbuddy/
-/samples/
 
 # 发布目录（由 build 脚本生成）
 # /release/
